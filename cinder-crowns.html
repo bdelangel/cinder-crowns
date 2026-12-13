@@ -1,0 +1,2701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1119">
+<meta name="apple-mobile-web-app-title" content="Cinder Crowns">
+<title>Cinder Crowns</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --bg: #0b1119;
+  --bg-2: #121b27;
+  --panel: #141e2b;
+  --panel-2: #1a2636;
+  --line: #273649;
+  --ink: #eaf0f6;
+  --ink-dim: #8d9eb3;
+  --amber: #f2b441;
+  --red: #e5574b;
+  --good: #8fe39a;
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.4 var(--body); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button { font: 600 13px var(--body); letter-spacing: .03em; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; cursor: pointer; min-height: 40px; touch-action: manipulation; transition: border-color .15s, background .15s, transform .08s; }
+button:hover { border-color: #3c526d; }
+button:active { transform: translateY(1px); }
+button:focus-visible, canvas:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+button.primary { background: linear-gradient(#f6c25a, #e9a62c); border-color: #f6c25a; color: #1d1404; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; box-shadow: 0 2px 0 #8a5d10, 0 6px 18px rgba(242,180,65,.18); }
+button.primary:hover { filter: brightness(1.06); }
+button:disabled { opacity: .45; cursor: default; filter: grayscale(.4); box-shadow: none; }
+button.ghost { background: transparent; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.seg button { border: 0; border-radius: 0; background: transparent; padding: 8px 12px; min-height: 38px; box-shadow: none; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--amber); color: #1d1404; font-weight: 800; }
+.seg.wide { display: flex; width: 100%; }
+.seg.wide button { flex: 1; padding: 8px 4px; }
+
+/* ---------- app shell ---------- */
+.app { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar" "board" "side"; padding: 0; --ui: 1; --bsl: var(--sal); --bsr: var(--sar); --bsb: 0px; }
+.app > * { min-width: 0; }
+.bar { grid-area: bar; zoom: var(--ui); display: flex; align-items: center; gap: 10px; --bp: 6px; --bh: 10px; padding: calc(var(--bp) + var(--sat) / var(--ui)) calc(var(--bh) + var(--sar) / var(--ui)) var(--bp) calc(var(--bh) + var(--sal) / var(--ui)); background: linear-gradient(var(--bg-2), var(--bg)); border-bottom: 1px solid var(--line); min-height: 48px; }
+.brand { font: 900 22px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+.brand span { color: var(--amber); }
+.turninfo { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.turn { font: 800 15px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.orders { display: inline-flex; gap: 3px; align-items: center; }
+.orders i { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 6px rgba(242,180,65,.6); }
+.orders i.used { background: var(--line); box-shadow: none; }
+.orders b { font: 800 15px var(--display); margin-left: 4px; color: var(--amber); }
+.orders .ol { display: none; font: 700 11px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim); margin-left: 3px; }
+.barbtns { display: flex; gap: 6px; }
+.ico[hidden] { display: none; }
+.ico { width: 38px; height: 38px; min-height: 38px; padding: 0; font-size: 17px; line-height: 1; display: grid; place-items: center; }
+
+.board { grid-area: board; position: relative; overflow: hidden; background: #0d3554; min-height: 0; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+#cv.dragging { cursor: grabbing; }
+#mini { position: absolute; left: calc(8px + var(--bsl)); bottom: calc(8px + var(--bsb)); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: rgba(5,15,25,.75); box-shadow: 0 4px 16px rgba(0,0,0,.45); touch-action: none; cursor: crosshair; }
+.zoom { zoom: var(--ui); position: absolute; right: calc(8px + var(--bsr)); bottom: calc(8px + var(--bsb)); transform-origin: bottom right; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 40px; height: 40px; padding: 0; font-size: 20px; background: rgba(20,30,43,.88); backdrop-filter: blur(4px); }
+.banner { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(8,14,22,.86); border: 1px solid var(--line); font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 18px rgba(0,0,0,.4); }
+.banner[hidden] { display: none; }
+.banner s { width: 10px; height: 10px; border-radius: 3px; }
+.banner .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.toast { position: absolute; left: 50%; top: 52px; transform: translateX(-50%) translateY(-8px); max-width: min(92%, 440px); padding: 8px 14px; border-radius: 10px; background: rgba(8,14,22,.92); border: 1px solid var(--line); font-size: 13px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast em { font-style: normal; color: var(--amber); font-weight: 700; }
+
+.side { grid-area: side; zoom: var(--ui); display: flex; flex-direction: column; gap: 8px; padding: 8px calc(10px + var(--sar) / var(--ui)) calc(8px + var(--sab) / var(--ui)) calc(10px + var(--sal) / var(--ui)); background: var(--bg); border-top: 1px solid var(--line); min-height: 0; }
+.realms { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.realms::-webkit-scrollbar { display: none; }
+.realm { flex: 1 0 auto; min-width: 92px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; transition: border-color .2s, opacity .2s; position: relative; overflow: hidden; }
+.realm::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+.realm .nm { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+.realm .nm small { font-weight: 500; color: var(--ink-dim); font-size: 10.5px; }
+.realm .st { font: 500 11px/1.3 var(--body); color: var(--ink-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.realm .mb { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.realm .mb i { display: block; height: 100%; background: var(--c); }
+.realm.active { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+.realm.dead { opacity: .38; }
+.realm.dead .nm span { text-decoration: line-through; }
+.info { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; color: var(--ink-dim); min-height: 46px; display: flex; align-items: center; gap: 10px; flex: none; }
+.info b { color: var(--ink); }
+.info .tok { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 15px var(--display); color: #10151c; flex: none; border: 2px solid rgba(0,0,0,.35); }
+.info .mor { display: inline-block; width: 46px; height: 5px; border-radius: 3px; background: var(--line); vertical-align: middle; overflow: hidden; margin: 0 3px; }
+.info .mor i { display: block; height: 100%; }
+.controls { display: flex; gap: 8px; align-items: center; flex: none; }
+.controls .primary { flex: 1; min-height: 44px; font-size: 14px; }
+.sizebtn { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.sizebtn b { color: var(--amber); font-weight: 800; }
+.sizebtn::after { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--ink-dim); border-bottom: 2px solid var(--ink-dim); transform: rotate(45deg) translateY(-2px); }
+.sizepop { position: fixed; z-index: 15; width: 250px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.6); zoom: var(--ui, 1); }
+.sizepop[hidden] { display: none; }
+.sizepop h4 { margin: 0 0 8px; font: 800 12px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); display: flex; justify-content: space-between; }
+.sizepop h4 span { color: var(--amber); }
+.sizepop .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sizepop .chips button { padding: 6px 4px; min-height: 38px; }
+.sizepop .chips button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1d1404; font-weight: 800; }
+.sizepop .ex { margin-top: 10px; display: grid; grid-template-columns: 1fr 3.2em; align-items: center; gap: 8px; }
+.sizepop .ex input { width: 100%; accent-color: var(--amber); height: 28px; }
+.sizepop .ex output { font: 800 20px var(--display); text-align: right; }
+.sizepop .none { margin: 8px 0 0; font-size: 12px; color: var(--ink-dim); }
+.log { margin: 0; padding: 0; list-style: none; display: none; gap: 3px; font-size: 12px; color: var(--ink-dim); overflow-y: auto; min-height: 0; }
+.log li { display: flex; gap: 7px; }
+.log li s { width: 8px; height: 8px; border-radius: 2px; margin-top: 5px; flex: none; }
+.log li:first-child { color: var(--ink); }
+.log b { color: var(--ink); font-weight: 600; }
+
+/* portrait phones: compact */
+@media (max-width: 520px) {
+  .brand { font-size: 18px; }
+  .bar { gap: 6px; --bp: 6px; --bh: 8px; }
+  .turn { font-size: 13px; }
+  .orders i { display: none; }
+  .orders .ol { display: inline; }
+  .turninfo { flex-direction: column; gap: 0; align-items: center; line-height: 1.1; }
+  .ico { width: 34px; height: 34px; min-height: 34px; }
+  .realm { min-width: 84px; padding: 5px 7px; }
+  .info { font-size: 12px; min-height: 40px; }
+  .controls button { padding: 8px 10px; }
+}
+@media (max-width: 440px) { .brand { font-size: 16px; } .bar { gap: 4px; } .barbtns { gap: 4px; } .ico { width: 34px; height: 34px; min-height: 34px; } }
+@media (max-width: 340px) { .brand span { display: none; } }
+/* landscape / desktop: map on the left, panel on the right */
+@media (orientation: landscape) and (min-width: 560px) {
+  .app { grid-template-columns: minmax(0, 1fr) clamp(210px, 24vw, 320px); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar bar" "board side"; }
+  .app { --bsr: 0px; --bsb: var(--sab); }
+  .side { border-top: 0; border-left: 1px solid var(--line); padding-left: 10px; padding-bottom: calc(10px + var(--sab) / var(--ui)); overflow-y: auto; }
+  .realms { flex-direction: column; overflow: visible; }
+  .realm { flex: none; }
+  .log { display: grid; align-content: start; flex: 1; }
+  .controls { flex-wrap: wrap; }
+  .controls .sizebtn { flex: 1 1 auto; justify-content: center; }
+  .controls .primary { flex: 1 1 100%; }
+}
+/* short landscape phones: shrink the header */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bar { min-height: 40px; --bp: 3px; --bh: 10px; }
+  .ico { width: 34px; height: 34px; min-height: 34px; }
+  .side { gap: 6px; padding-top: 6px; }
+  .realm { padding: 4px 8px; }
+  .realm .st { display: none; }
+  .zoom button { width: 36px; height: 36px; }
+  .info { min-height: 40px; padding: 5px 8px; font-size: 12px; }
+  .side { overflow-y: auto; }
+  .realms { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .realm { min-width: 0; }
+  .realm .acts { margin-top: 0; }
+  .realm .acts button { min-height: 20px; padding: 1px 4px; font-size: 10px; line-height: 1.1; white-space: nowrap; }
+  .realm { padding: 3px 7px; }
+  .realm .tag { display: none; }
+  .info { font-size: 11.5px; line-height: 1.3; }
+  .realm .nm small { display: none; }
+  .log { display: none; }
+  .controls { position: sticky; bottom: -6px; background: var(--bg); padding: 4px 0 2px; z-index: 2; gap: 6px; }
+  .controls .primary { min-height: 38px; flex: 1 1 100%; order: -1; }
+  .controls button { min-height: 34px; padding: 4px 10px; }
+  .realm .nm { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+  .realm .nm span:not(.sw) { overflow: hidden; text-overflow: ellipsis; }
+  #mini { left: calc(6px + var(--bsl)); bottom: calc(6px + var(--bsb)); }
+}
+/* full screen: use every pixel, respect notches */
+:fullscreen .app, :-webkit-full-screen .app { background: var(--bg); }
+
+/* ---------- setup ---------- */
+.screen { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: radial-gradient(120% 70% at 50% -10%, #17263a, var(--bg) 60%) var(--bg); padding: calc(14px + var(--sat)) calc(14px + var(--sar)) calc(20px + var(--sab)) calc(14px + var(--sal)); display: flex; justify-content: center; align-items: flex-start; }
+.screen[hidden] { display: none; }
+.setupcard { zoom: var(--uis, 1); width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 14px; margin: auto 0; }
+.hero { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); height: 190px; background: #0d3554; }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.herotext { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 18px 14px; background: linear-gradient(transparent, rgba(6,12,20,.92)); }
+.hero h1 { margin: 0; font: 900 clamp(38px, 9vw, 60px)/.9 var(--display); text-transform: uppercase; letter-spacing: .01em; text-shadow: 0 3px 12px rgba(0,0,0,.6); }
+.hero h1 span { color: var(--amber); }
+.hero p { margin: 6px 0 0; color: #c2cfdd; font-size: 14px; }
+.opts { display: grid; grid-template-columns: 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+@media (min-width: 680px) { .opts { grid-template-columns: 1fr 1fr; } }
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.field .lbl { font: 800 13px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.hint { margin: 0; color: var(--ink-dim); font-size: 12px; min-height: 1.4em; }
+.setupbtns { display: flex; gap: 10px; flex-wrap: wrap; }
+.sect { margin: 4px 2px -4px; font: 900 18px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+.field.span2 { grid-column: 1 / -1; }
+.grid-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.grid-choices button { padding: 8px 6px; min-height: 38px; }
+.grid-choices button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1d1404; font-weight: 800; }
+.preview { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0d3554; }
+.preview canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.prevbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 8px; background: linear-gradient(transparent, rgba(6,12,20,.85)); font-size: 12px; color: #c2cfdd; }
+.prevbar .grow { flex: 1; }
+.prevbar button { min-height: 34px; padding: 6px 12px; background: rgba(20,30,43,.9); }
+.custom { display: grid; gap: 10px; margin-top: 4px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.custom[hidden] { display: none; }
+.rows { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; padding: 13px 16px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .txt b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+.row .txt small { display: block; margin-top: 2px; color: var(--ink-dim); font-size: 12.5px; line-height: 1.4; }
+.row .ctl { justify-self: end; min-width: 0; }
+.row.stack { grid-template-columns: minmax(0, 1fr); }
+.row.stack .ctl { justify-self: stretch; }
+.row.sub { background: rgba(255,255,255,.025); padding-left: 30px; }
+.row.sub[hidden] { display: none; }
+.row .range { display: flex; align-items: center; gap: 12px; width: min(260px, 46vw); }
+.row .range input { flex: 1; min-width: 0; accent-color: var(--amber); }
+.row .range output { font: 800 18px var(--display); min-width: 3.4em; text-align: right; }
+.row .custom { margin-top: 8px; }
+.tog { position: relative; flex: none; width: 52px; height: 30px; min-height: 0; padding: 0; border-radius: 99px; border: 1px solid var(--line); background: #1b2735; box-shadow: none; transition: background .15s, border-color .15s; }
+.tog i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #93a3b6; transition: transform .15s, background .15s; }
+.tog[aria-checked="true"] { background: var(--amber); border-color: var(--amber); }
+.tog[aria-checked="true"] i { transform: translateX(22px); background: #1d1404; }
+.tog:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.slider { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr) 2em; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-dim); }
+.slider input { width: 100%; accent-color: var(--amber); }
+.slider output { font: 800 18px var(--display); color: var(--ink); text-align: right; }
+.slider .seg { grid-column: 2 / 4; }
+.realm .acts { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+.realm .acts button { min-height: 26px; padding: 2px 8px; font-size: 11px; border-radius: 7px; }
+.realm .tag { font-size: 10.5px; color: var(--ink-dim); white-space: nowrap; }
+.realm .tag b { color: var(--ink); font-weight: 600; }
+.realm .tag.peace b { color: var(--good); }
+.realm .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--c); flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 8px var(--c); }
+#btnSpeech[hidden] { display: none; }
+.setupbtns .big { min-height: 50px; font-size: 15px; flex: 1 1 180px; }
+@media (orientation: landscape) and (max-height: 500px) { .hero { height: 120px; } .hero p { display: none; } }
+
+/* ---------- modal ---------- */
+.modal { position: fixed; inset: 0; z-index: 20; background: rgba(4,9,15,.72); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); }
+.modal[hidden] { display: none; }
+.modalcard { zoom: var(--uis, 1); width: 100%; max-width: 560px; max-height: calc((100vh - 40px - var(--sat) - var(--sab)) / var(--uis, 1)); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.modalcard h2 { margin: 0 0 10px; font: 900 clamp(28px, 7vw, 40px)/1 var(--display); text-transform: uppercase; }
+.modalcard h2 span { color: var(--amber); }
+.modalcard h3 { margin: 14px 0 4px; font: 800 15px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.modalcard p, .modalcard li { color: #c2cfdd; font-size: 13.5px; }
+.modalcard ul { padding-left: 18px; margin: 4px 0; }
+.modalcard .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.modalcard .btns button { flex: 1 1 140px; }
+.endstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.endstats div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
+.endstats b { display: block; font: 800 24px var(--display); color: var(--ink); }
+.endstats small { color: var(--ink-dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.recover { position: fixed; z-index: 40; left: 50%; top: calc(8px + var(--sat)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: min(94vw, 560px); padding: 8px 12px; border-radius: 14px; background: rgba(40,14,12,.96); border: 1px solid var(--red); box-shadow: 0 8px 30px rgba(0,0,0,.6); font-size: 13px; zoom: var(--ui, 1); }
+.recover[hidden] { display: none; }
+.recover button { min-height: 34px; padding: 4px 12px; }
+.menuhint { margin: 6px 0 0; font-size: 12px; color: var(--ink-dim); }
+</style>
+</head>
+<body>
+<div class="sizepop" id="sizePop" hidden role="dialog" aria-label="Troops to send"></div>
+<div class="recover" id="recover" hidden role="alert"><span id="recoverMsg">Something went wrong.</span><button type="button" class="primary" id="recSave">Save &amp; refresh</button><button type="button" id="recX">Dismiss</button></div>
+<div class="app" id="app">
+  <header class="bar">
+    <div class="brand">Cinder <span>Crowns</span></div>
+    <div class="turninfo">
+      <span class="turn" id="turnTxt">Turn 1</span>
+      <span class="orders" id="ordersTxt" title="Orders left this turn"></span>
+    </div>
+    <div class="barbtns">
+      <button type="button" class="ico" id="btnFull" aria-label="Full screen" title="Full screen" hidden></button>
+      <button type="button" class="ico" id="btnSound" aria-label="Sound on/off" title="Sound"></button>
+      <button type="button" class="ico" id="btnHelp" aria-label="How to play" title="How to play">?</button>
+      <button type="button" class="ico" id="btnMenu" aria-label="Menu" title="Menu">&#9776;</button>
+    </div>
+  </header>
+
+  <main class="board" id="board">
+    <canvas id="cv" tabindex="0" aria-label="Hex battle map"></canvas>
+    <canvas id="mini" aria-label="Minimap"></canvas>
+    <div class="zoom">
+      <button type="button" id="zIn" aria-label="Zoom in">+</button>
+      <button type="button" id="zOut" aria-label="Zoom out">&minus;</button>
+      <button type="button" id="zFit" aria-label="Show whole map" title="Whole map">&#x2922;</button>
+      <button type="button" id="zHome" aria-label="Go to capital" title="Capital">&#x265C;</button>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="toast" id="toast" aria-live="polite"></div>
+  </main>
+
+  <aside class="side" id="side">
+    <div class="realms" id="realms"></div>
+    <div class="info" id="info"></div>
+    <div class="controls">
+      <button type="button" class="sizebtn" id="btnSize" aria-haspopup="true" aria-expanded="false" title="How many troops to send (keys 1-4)">Size <b id="sizeLbl">All</b></button>
+      <button type="button" id="btnNext" title="Next army that can act (Space)">Next</button>
+      <button type="button" id="btnSpeech" title="Rally speech: +22 morale to every army, once per war">Rally</button>
+      <button type="button" class="primary" id="btnEnd" title="End turn (Enter)">End turn</button>
+    </div>
+    <ul class="log" id="log"></ul>
+  </aside>
+</div>
+
+<div class="screen" id="setup">
+  <div class="setupcard">
+    <div class="hero">
+      <canvas id="heroCv" aria-hidden="true"></canvas>
+      <div class="herotext">
+        <h1>Cinder <span>Crowns</span></h1>
+        <p>A war of realms on a hex sea. Take every rival capital to win.</p>
+      </div>
+    </div>
+    <div class="setupbtns" id="resumeRow">
+      <button type="button" class="big" id="contBtn" hidden>Continue autosave</button>
+      <button type="button" class="big" id="loadBtn">Load save file</button>
+      <input type="file" id="loadFile" accept=".json,.ccsave,application/json" hidden>
+    </div>
+    <h3 class="sect">World</h3>
+    <div class="opts">
+      <div class="field span2"><span class="lbl">World type</span><div class="grid-choices" id="oLand"></div><p class="hint" id="hLand"></p></div>
+      <div class="field"><span class="lbl">Map size</span><div class="seg wide" id="oSize"></div><p class="hint" id="hSize"></p></div>
+      <div class="field"><span class="lbl">Rivals</span><div class="seg wide" id="oRivals"></div></div>
+      <div class="field span2">
+        <span class="lbl">Map preview</span>
+        <div class="preview"><canvas id="prevCv" aria-label="Map preview"></canvas>
+          <div class="prevbar"><span id="seedTxt"></span><span class="grow"></span><button type="button" id="rerollBtn">New map</button></div>
+        </div>
+        <p class="hint">Every map is generated. Press New map until you like it; the war starts on exactly this map.</p>
+      </div>
+    </div>
+    <h3 class="sect">Rules</h3>
+    <div class="rows">
+      <div class="row stack"><div class="txt"><b>Movement</b><small id="hMove"></small></div><div class="ctl"><div class="seg wide" id="oMove"></div>
+        <div class="custom" id="customMove">
+          <label class="slider"><span>Land hexes per move</span><input type="range" id="cLand" min="1" max="4" step="1"><output id="oLandMP"></output></label>
+          <label class="slider"><span>Sea hexes per move</span><input type="range" id="cSea" min="1" max="8" step="1"><output id="oSeaMP"></output></label>
+          <div class="slider"><span>Orders per turn</span><div class="seg" id="cOrders"></div></div>
+        </div></div></div>
+      <div class="row stack"><div class="txt"><b>Rival skill</b><small id="hDiff"></small></div><div class="ctl"><div class="seg wide" id="oDiff"></div></div></div>
+      <div class="row stack"><div class="txt"><b>Starting army</b><small>How many troops each capital begins with.</small></div><div class="ctl"><div class="seg wide" id="oStart"></div></div></div>
+      <div class="row"><div class="txt"><b>Orders per turn</b><small>Moves you get each turn. Default follows Movement (5, or growing with your cities). Rivals use the same number.</small></div><div class="ctl range"><input type="range" id="cOrdN" min="0" max="30" step="1" aria-label="Orders per turn"><output id="oOrdN"></output></div></div>
+      <div class="row"><div class="txt"><b>Unlimited army</b><small>Off: your realm feeds 20 troops plus 16 per city and recruiting stops at the limit.</small></div><div class="ctl" id="oSupply"></div></div>
+      <div class="row"><div class="txt"><b>Peace treaties</b><small>Offer a rival a 12-turn truce. One treaty per rival.</small></div><div class="ctl" id="oPeace"></div></div>
+      <div class="row"><div class="txt"><b>Rally speech</b><small>Once per war: +22 morale to every army.</small></div><div class="ctl" id="oSpeech"></div></div>
+      <div class="row"><div class="txt"><b>Rail transfer</b><small>Send all or part of an army between your own cities for a few orders, instead of marching across the map.</small></div><div class="ctl" id="oRelay"></div></div>
+      <div class="row sub" id="rRelayCost"><div class="txt"><b>Transfer cost</b><small>Orders spent per rail transfer.</small></div><div class="ctl range"><input type="range" id="cRelay" min="1" max="6" step="1" aria-label="Rail transfer cost"><output id="oRelayCost"></output></div></div>
+    </div>
+    <h3 class="sect">Game</h3>
+    <div class="rows">
+      <div class="row stack"><div class="txt"><b>Rival speed</b><small>How quickly rivals take their turns.</small></div><div class="ctl"><div class="seg wide" id="oSpeed"></div></div></div>
+      <div class="row"><div class="txt"><b>Autosave</b><small>Saves in this browser on this device after every move.</small></div><div class="ctl" id="oAuto"></div></div>
+    </div>
+    <div class="setupbtns">
+      <button type="button" class="primary big" id="startBtn">Start war</button>
+      <button type="button" class="big ghost" id="helpBtn2">How to play</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="modalcard" id="modalCard"></div></div>
+
+<script>
+/* Cinder Crowns: game core (pure logic, no DOM).
+   Rules in brief (Hex Empire style):
+   - Rectangular hex map (odd-r offset, pointy-top). Terrain: sea, plain, forest, hill, mountain (impassable).
+   - Armies are units that sit on hexes. Cities (towns, ports, capitals) recruit troops every turn.
+   - Each turn a realm has a limited number of orders. Each army can act once per turn.
+   - Land armies march 2 movement points (forest / hill cost 2). Entering a foreign city or a hex next to an enemy army stops them.
+   - Armies standing in a friendly port can set sail: up to 5 sea hexes, and may land on any coast (amphibious attacks fight at -25%).
+   - Morale lives on every army (0-99) and on every realm. It scales strength from x0.6 to x1.4.
+   - Take a rival's capital and the whole realm falls to you. Last realm standing wins. */
+const HexCore = (function () {
+  const SQ3 = Math.sqrt(3);
+  const NATIONS = [
+    { name: "Emberhold", color: "#ffc21a" },
+    { name: "Ashfall", color: "#ff2e2e" },
+    { name: "Tidewatch", color: "#14f1ff" },
+    { name: "Verdant League", color: "#1fd14f" },
+    { name: "Duskmoor", color: "#a945ff" },
+    { name: "Rosemarch", color: "#ff4fc4" }
+  ];
+  const SIZES = [
+    { name: "Small", W: 24, H: 15 },
+    { name: "Medium", W: 36, H: 23 },
+    { name: "Large", W: 52, H: 32 },
+    { name: "Huge", W: 78, H: 48 }
+  ];
+  const LANDS = [
+    { name: "Pangaea", ratio: 0.6, freq: 1.9, radial: 1.0, minIsland: 8, oct: 4, lakes: 2, hint: "One great landmass with a few lakes. Marching wins wars." },
+    { name: "Continents", ratio: 0.5, freq: 2.6, radial: 0.3, minIsland: 6, oct: 4, lakes: 1.5, hint: "Two or three continents joined by sea lanes." },
+    { name: "Islands", ratio: 0.42, freq: 4.0, radial: 0.15, minIsland: 4, oct: 3, lakes: 0, hint: "Many islands. Ports decide everything." },
+    { name: "Archipelago", ratio: 0.34, freq: 6.0, radial: 0.05, minIsland: 3, oct: 3, lakes: 0, hint: "Scattered isles. Fleets or nothing." },
+    { name: "Lakeland", ratio: 0.66, freq: 2.2, radial: 0.8, minIsland: 8, oct: 4, lakes: 10, hint: "A broad land riddled with lakes that funnel armies." },
+    { name: "Inland Sea", ratio: 0.56, freq: 2.4, radial: 0, minIsland: 6, oct: 4, lakes: 2, shape: "ring", hint: "A ring of land around a great inner sea." },
+    { name: "Twin Kingdoms", ratio: 0.52, freq: 2.4, radial: 0, minIsland: 6, oct: 4, lakes: 3, shape: "twin", hint: "Two big continents split by a narrow strait." },
+    { name: "Highlands", ratio: 0.6, freq: 2.4, radial: 0.6, minIsland: 8, oct: 4, lakes: 5, mount: 0.12, hill: 0.26, hint: "Mountains, hills and mountain lakes. Slow, defensive wars." },
+    { name: "Random", random: true, hint: "A new world type with its own twists every time." }
+  ];
+  const MOVE_PRESETS = [
+    { name: "Classic", landMP: 1, seaMP: 2, orders: "fixed", hint: "Like Hex Empire: armies move 1 hex on land (2 at sea), 5 orders every turn." },
+    { name: "Overhaul", landMP: 2, seaMP: 5, orders: "grow", hint: "March 2 on land, sail 5. Orders grow with your cities." }
+  ];
+  const DEFAULT_RULES = { landMP: 1, seaMP: 2, orders: "fixed", peace: true, speech: true, supply: "capped", ordersN: 0, relay: false, relayCost: 2 };
+  const SEA = 0, PLAIN = 1, FOREST = 2, HILL = 3, MOUNT = 4;
+  const TER = [
+    { name: "Sea", cost: 1, def: 1 },
+    { name: "Plains", cost: 1, def: 1 },
+    { name: "Forest", cost: 2, def: 1.15 },
+    { name: "Hills", cost: 2, def: 1.3 },
+    { name: "Mountains", cost: 99, def: 1 }
+  ];
+  const LAND_MP = 2, SEA_MP = 5, CAP = 99, AMPHIB = 0.75, NEUTRAL = -1;
+  const LEVELS = [
+    { name: "Recruit", noise: 0.6, skip: 0.3, orders: -1, K: 6, defend: 0.4, caution: 0.6, soften: false, prod: 0, minScore: 2.5, hint: "Hesitant rivals that blunder and leave cities open." },
+    { name: "Captain", noise: 0.28, skip: 0, orders: 0, K: 8, defend: 0.85, caution: 1, soften: false, prod: 0, minScore: 1.2, hint: "Rivals expand, guard their cities and pick good fights." },
+    { name: "General", noise: 0.08, skip: 0, orders: 1, K: 14, defend: 0.8, caution: 0.7, soften: true, prod: 0, minScore: 0.6, hint: "Rivals mass armies, wear down defenders, sail to weak shores and punish the leader. One extra order per turn." },
+    { name: "Warlord", noise: 0.08, skip: 0, orders: 2, K: 18, defend: 0.8, caution: 0.7, soften: true, prod: 1, minScore: 0.5, hint: "General-level play with two extra orders and +1 recruit per city." }
+  ];
+  const PERSONAS = [
+    { name: "Aggressive", atk: 1.3, exp: 0.9, caution: 0.8 },
+    { name: "Cautious", atk: 0.9, exp: 1.0, caution: 1.35 },
+    { name: "Expansionist", atk: 1.0, exp: 1.35, caution: 1.0 },
+    { name: "Opportunist", atk: 1.12, exp: 1.12, caution: 1.0 }
+  ];
+
+  /* ---------- utils ---------- */
+  function mulberry(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const DIRS_EVEN = [[1, 0], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]];
+  const DIRS_ODD = [[1, 0], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 1]];
+  function cube(t) { const x = t.c - (t.r - (t.r & 1)) / 2; return [x, t.r, -x - t.r]; }
+  function dist(a, b) {
+    const ax = a.cx !== undefined ? a.cx : cube(a)[0], bx = b.cx !== undefined ? b.cx : cube(b)[0];
+    const dx = ax - bx, dz = a.r - b.r, dy = -dx - dz;
+    return Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+  }
+  function worldPos(c, r) { return { x: SQ3 * (c + 0.5 * (r & 1)), y: 1.5 * r }; }
+
+  function makeNoise(rng) {
+    const G = 256, vals = new Float32Array(G * G);
+    for (let i = 0; i < vals.length; i++) vals[i] = rng();
+    const v = (a, b) => vals[(a & 255) * G + (b & 255)];
+    const s = t => t * t * (3 - 2 * t);
+    return function (x, y) {
+      const xi = Math.floor(x), yi = Math.floor(y), u = s(x - xi), w = s(y - yi);
+      const a = v(xi, yi) + (v(xi + 1, yi) - v(xi, yi)) * u;
+      const b = v(xi, yi + 1) + (v(xi + 1, yi + 1) - v(xi, yi + 1)) * u;
+      return a + (b - a) * w;
+    };
+  }
+  function fbm(n, x, y, oct) {
+    let a = 0, amp = 1, f = 1, norm = 0;
+    for (let o = 0; o < oct; o++) { a += amp * n(x * f + o * 17.3, y * f + o * 9.1); norm += amp; amp *= 0.5; f *= 2.03; }
+    return a / norm;
+  }
+
+  /* ---------- names ---------- */
+  const SYL_A = ["Ash", "Bri", "Cal", "Dun", "El", "Fen", "Gal", "Har", "Ith", "Kel", "Lor", "Mar", "Nor", "Os", "Pel", "Quin", "Ros", "Sal", "Tor", "Ul", "Val", "Wy", "Yar", "Zan", "Bel", "Cor", "Dra", "Gor", "Mor", "Thal"];
+  const SYL_B = ["ford", "mouth", "holm", "wick", "stead", "gate", "haven", "mere", "crest", "fall", "brook", "watch", "keep", "moor", "ton", "by", "port", "ridge", "vale", "hollow"];
+  function cityName(rng, used) {
+    for (let k = 0; k < 40; k++) {
+      const n = SYL_A[Math.floor(rng() * SYL_A.length)] + SYL_B[Math.floor(rng() * SYL_B.length)];
+      if (!used.has(n)) { used.add(n); return n; }
+    }
+    return "Town " + used.size;
+  }
+
+  /* ---------- map ---------- */
+  function components(tiles, pred) {
+    const comp = new Int32Array(tiles.length).fill(-1), sizes = [];
+    for (const t of tiles) {
+      if (comp[t.i] >= 0 || !pred(t)) continue;
+      const id = sizes.length; let size = 0; const st = [t.i]; comp[t.i] = id;
+      while (st.length) {
+        const i = st.pop(); size++;
+        for (const j of tiles[i].nb) if (comp[j] < 0 && pred(tiles[j])) { comp[j] = id; st.push(j); }
+      }
+      sizes.push(size);
+    }
+    return { comp, sizes };
+  }
+
+  function genMap(seed, sizeIdx, L, nNations) {
+    const rng = mulberry(seed);
+    const { W, H } = SIZES[sizeIdx];
+    const tiles = [];
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+      const p = worldPos(c, r);
+      const t = { i: r * W + c, c, r, x: p.x, y: p.y, t: SEA, city: 0, port: false, owner: NEUTRAL, army: null, name: null, capOf: -1, depth: 0, mass: -1, ocean: false, v: rng(), nb: [], nb6: [] };
+      t.cx = c - (r - (r & 1)) / 2;
+      tiles.push(t);
+    }
+    for (const t of tiles) {
+      const D = (t.r & 1) ? DIRS_ODD : DIRS_EVEN;
+      for (const d of D) {
+        const c = t.c + d[0], r = t.r + d[1];
+        const j = c >= 0 && c < W && r >= 0 && r < H ? r * W + c : -1;
+        t.nb6.push(j); if (j >= 0) t.nb.push(j);
+      }
+    }
+    const nE = makeNoise(rng), nM = makeNoise(rng), nR = makeNoise(rng);
+    const ww = SQ3 * (W + 0.5), wh = 1.5 * H;
+    const scale = L.freq * Math.sqrt(W / 30);
+    const elev = new Float32Array(tiles.length);
+    for (const t of tiles) {
+      const nx = t.x / ww, ny = t.y / wh;
+      let e = fbm(nE, nx * scale * (ww / wh), ny * scale, L.oct);
+      const ex = Math.min(nx, 1 - nx) * 2, ey = Math.min(ny, 1 - ny) * 2;
+      e -= (1 - Math.min(1, Math.min(ex, ey) * 3.4)) * 0.55;
+      const d = Math.hypot((nx - 0.5) * 1.1, ny - 0.5) * 2;
+      e -= L.radial * d * d * 0.35;
+      if (L.shape === "ring") {
+        const rd = Math.hypot((nx - 0.5) * 1.15, ny - 0.5) * 2;
+        e += 0.42 * Math.exp(-Math.pow((rd - 0.62) / 0.24, 2)) - 0.55 * Math.exp(-Math.pow(rd / 0.32, 2));
+      } else if (L.shape === "twin") {
+        const g1 = Math.exp(-(Math.pow((nx - 0.27) / 0.2, 2) + Math.pow((ny - 0.5) / 0.32, 2)));
+        const g2 = Math.exp(-(Math.pow((nx - 0.73) / 0.2, 2) + Math.pow((ny - 0.5) / 0.32, 2)));
+        e += 0.38 * (g1 + g2) - 0.5 * Math.exp(-Math.pow((nx - 0.5) / 0.05, 2));
+      }
+      if (t.c === 0 || t.r === 0 || t.c === W - 1 || t.r === H - 1) e = -9;
+      elev[t.i] = e;
+    }
+    const sorted = Array.from(elev).sort((a, b) => a - b);
+    const thr = sorted[Math.floor(sorted.length * (1 - L.ratio))];
+    for (const t of tiles) if (elev[t.i] > thr) t.t = PLAIN;
+    // drop tiny islands
+    let lc = components(tiles, t => t.t !== SEA);
+    for (const t of tiles) if (t.t !== SEA && lc.sizes[lc.comp[t.i]] < L.minIsland) t.t = SEA;
+    // fill tiny lakes
+    let sc = components(tiles, t => t.t === SEA);
+    for (const t of tiles) if (t.t === SEA && sc.sizes[sc.comp[t.i]] <= 2) t.t = PLAIN;
+    // inland lakes: carved well away from the coast so they stay separate from the ocean
+    if (L.lakes > 0) {
+      const ld = new Int32Array(tiles.length).fill(99), lq = [];
+      for (const t of tiles) if (t.t === SEA) { ld[t.i] = 0; lq.push(t.i); }
+      for (let k = 0; k < lq.length; k++) { const u = tiles[lq[k]]; for (const j of u.nb) if (ld[j] > ld[u.i] + 1) { ld[j] = ld[u.i] + 1; lq.push(j); } }
+      const landCount = tiles.filter(t => t.t !== SEA).length;
+      const nLakes = Math.round(L.lakes * landCount / 600 + rng() * 0.8);
+      const centres = tiles.filter(t => t.t !== SEA && ld[t.i] >= 3);
+      for (let k = 0; k < nLakes && centres.length; k++) {
+        const c = centres[Math.floor(rng() * centres.length)];
+        if (ld[c.i] < 3 || c.t === SEA) continue;
+        const want = 3 + Math.floor(rng() * (4 + L.lakes * 0.4));
+        const blob = [c]; c.t = SEA;
+        for (let s = 0; s < want * 4 && blob.length < want; s++) {
+          const b = blob[Math.floor(rng() * blob.length)];
+          const j = b.nb[Math.floor(rng() * b.nb.length)], u = tiles[j];
+          if (u.t !== SEA && ld[j] >= 2) { u.t = SEA; blob.push(u); }
+        }
+        // keep a land gap between lakes and the ocean / other lakes
+        for (const b of blob) for (const j of b.nb) ld[j] = Math.min(ld[j], 1);
+      }
+    }
+    // terrain inside land
+    const land = tiles.filter(t => t.t !== SEA);
+    if (land.length < nNations * 12) return null;
+    const rank = land.map(t => ({ t, e: elev[t.i] + 0.25 * (nR(t.x * 0.9, t.y * 0.9) - 0.5) })).sort((a, b) => b.e - a.e);
+    const nMount = Math.floor(land.length * (L.mount || 0.06)), nHill = Math.floor(land.length * (L.hill || 0.14));
+    let placed = 0;
+    for (const { t } of rank) {
+      if (placed >= nMount) break;
+      if (t.nb.some(j => tiles[j].t === SEA)) continue;
+      // ring test: passable neighbours must stay in one contiguous arc so mountains never cut the land in two
+      let runs = 0, prev = null, first = null;
+      for (let k = 0; k < 6; k++) {
+        const j = t.nb6[k];
+        const pass = j >= 0 && tiles[j].t !== SEA && tiles[j].t !== MOUNT;
+        if (k === 0) first = pass; else if (pass && !prev) runs++;
+        prev = pass;
+      }
+      if (first && !prev) runs++;
+      if (runs > 1) continue;
+      t.t = MOUNT; placed++;
+    }
+    let h = 0;
+    for (const { t } of rank) { if (h >= nHill) break; if (t.t === PLAIN) { t.t = HILL; h++; } }
+    for (const t of land) if (t.t === PLAIN && fbm(nM, t.x * 0.35, t.y * 0.35, 3) > 0.56) t.t = FOREST;
+
+    // seas, coasts and land masses
+    sc = components(tiles, t => t.t === SEA);
+    let oceanId = 0;
+    sc.sizes.forEach((s, i) => { if (s > sc.sizes[oceanId]) oceanId = i; });
+    for (const t of tiles) if (t.t === SEA && sc.comp[t.i] === oceanId) t.ocean = true;
+    const q = []; for (const t of tiles) { if (t.t !== SEA) { t.depth = 0; q.push(t.i); } else t.depth = 99; }
+    for (let k = 0; k < q.length; k++) { const u = tiles[q[k]]; for (const j of u.nb) if (tiles[j].depth > u.depth + 1) { tiles[j].depth = u.depth + 1; q.push(j); } }
+    lc = components(tiles, t => t.t !== SEA);
+    for (const t of tiles) t.mass = lc.comp[t.i];
+    const pass = t => t.t !== SEA && t.t !== MOUNT;
+    const coastal = t => t.nb.some(j => tiles[j].ocean);
+
+    // capitals
+    const minCapSize = Math.min(14, Math.floor(land.length / (nNations * 3)));
+    const cand = land.filter(t => pass(t) && lc.sizes[t.mass] >= minCapSize && t.nb.filter(j => pass(tiles[j])).length >= 4 && t.c > 1 && t.r > 1 && t.c < W - 2 && t.r < H - 2);
+    if (cand.length < nNations * 3) return null;
+    const caps = [cand[Math.floor(rng() * cand.length)]];
+    const pickFar = () => {
+      let best = null, bs = -1;
+      for (const t of cand) {
+        if (caps.includes(t)) continue;
+        const md = Math.min(...caps.map(c => dist(c, t))) + rng() * 1.5;
+        if (md > bs) { bs = md; best = t; }
+      }
+      return best;
+    };
+    for (let k = 1; k < nNations; k++) caps.push(pickFar());
+    // re-pick the first one now that the rest are spread out
+    caps.shift(); caps.unshift(pickFar());
+    let minD = 99;
+    for (let a = 0; a < caps.length; a++) for (let b = a + 1; b < caps.length; b++) minD = Math.min(minD, dist(caps[a], caps[b]));
+    const needD = Math.max(5, Math.floor(Math.sqrt(W * H / nNations) * 0.55));
+    if (minD < needD) return null;
+    // shuffle so no seat (including the player's) always gets the most remote corner
+    for (let k = caps.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [caps[k], caps[j]] = [caps[j], caps[k]]; }
+    caps.forEach(c => { c.city = 2; });
+    // terrain under capitals is always walkable and fair
+    for (const c of caps) { c.t = PLAIN; }
+
+    // towns
+    const cities = caps.slice();
+    const farFromCities = (t, d) => cities.every(c => dist(c, t) >= d);
+    const order = land.filter(pass).map(t => [rng(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const target = Math.round(land.length / 12);
+    for (const t of order) {
+      if (cities.length >= target + nNations) break;
+      if (t.t === FOREST && rng() < 0.5) continue;
+      if (!farFromCities(t, 3)) continue;
+      t.city = 1; cities.push(t);
+    }
+    // every capital gets at least two towns within reach
+    for (const c of caps) {
+      let near = cities.filter(x => x.city === 1 && dist(x, c) <= 6).length;
+      const opts = order.filter(t => !t.city && t.mass === c.mass && dist(t, c) >= 3 && dist(t, c) <= 6);
+      for (const t of opts) { if (near >= 2) break; if (farFromCities(t, 2)) { t.city = 1; cities.push(t); near++; } }
+    }
+    // every big enough island gets a town
+    lc.sizes.forEach((size, m) => {
+      if (size < 5 || cities.some(c => c.mass === m)) return;
+      const opts = order.filter(t => t.mass === m && farFromCities(t, 2));
+      if (opts.length) { opts[0].city = 1; cities.push(opts[0]); }
+    });
+    // ports
+    for (const c of cities) if (coastal(c)) c.port = c.city === 2 ? rng() < 0.75 : rng() < 0.5;
+    // towns on big lakes can be ports too
+    for (const c of cities) if (!c.port && c.nb.some(j => tiles[j].t === SEA && !tiles[j].ocean && sc.sizes[sc.comp[j]] >= 5)) c.port = rng() < 0.4;
+    const masses = new Set(cities.map(c => c.mass));
+    for (const m of masses) {
+      if (cities.some(c => c.mass === m && c.port)) continue;
+      const coastCities = cities.filter(c => c.mass === m && coastal(c));
+      if (coastCities.length) { coastCities[Math.floor(rng() * coastCities.length)].port = true; continue; }
+      const anchor = caps.find(c => c.mass === m) || cities.find(c => c.mass === m);
+      const opts = land.filter(t => t.mass === m && pass(t) && !t.city && coastal(t) && farFromCities(t, 2)).sort((a, b) => dist(a, anchor) - dist(b, anchor));
+      if (opts.length) { opts[0].city = 1; opts[0].port = true; cities.push(opts[0]); }
+    }
+    for (const c of cities) if (c.city && c.t === MOUNT) c.t = HILL;
+    const used = new Set();
+    for (const c of cities) c.name = cityName(rng, used);
+    return { W, H, tiles, caps };
+  }
+
+  /* ---------- setup ---------- */
+  function create(opts) {
+    opts = opts || {};
+    const seed = opts.seed == null ? Math.floor(Math.random() * 1e9) : opts.seed;
+    const sizeIdx = clamp(opts.size == null ? 1 : opts.size | 0, 0, 3);
+    const landIdx = clamp(opts.land == null ? 1 : opts.land | 0, 0, LANDS.length - 1);
+    const nN = clamp((opts.rivals == null ? 3 : opts.rivals | 0) + 1, 2, 6);
+    // "Random" picks a real world type and nudges its knobs so every map feels different
+    const wr = mulberry(seed ^ 0x2545f491);
+    let worldIdx = landIdx, L = LANDS[landIdx];
+    if (L.random) {
+      worldIdx = Math.floor(wr() * (LANDS.length - 1));
+      const B = LANDS[worldIdx];
+      L = Object.assign({}, B, { ratio: clamp(B.ratio + (wr() - 0.5) * 0.12, 0.3, 0.7), freq: B.freq * (0.8 + wr() * 0.45), lakes: Math.max(0, (B.lakes || 0) + Math.floor(wr() * 6) - 1), mount: 0.04 + wr() * 0.08, hill: 0.1 + wr() * 0.14 });
+    }
+    let m = null;
+    for (let k = 0; k < 300 && !m; k++) m = genMap(seed + k * 7919, sizeIdx, L, nN);
+    if (!m) throw new Error("map generation failed");
+    const rng = opts.rng || Math.random;
+    const prng = mulberry(seed ^ 0x5bd1e995);
+    const personas = PERSONAS.map((p, i) => i).sort(() => prng() - 0.5);
+    const g = {
+      seed, size: sizeIdx, land: worldIdx, landPick: landIdx, W: m.W, H: m.H, tiles: m.tiles,
+      difficulty: clamp(opts.difficulty == null ? 1 : opts.difficulty | 0, 0, 3),
+      spectate: !!opts.spectate, rng,
+      rules: Object.assign({}, DEFAULT_RULES, opts.rules || {}),
+      nations: [], turn: 1, current: 0, orders: 0, over: false, winner: null,
+      maxTurns: opts.maxTurns || 400, events: [], _ai: null,
+      treaty: [], treatyUsed: [], peaceAsk: [], offers: []
+    };
+    g.rules.relay = !!g.rules.relay; g.rules.relayCost = clamp(g.rules.relayCost | 0, 1, 6);
+    g.rules.landMP = clamp(g.rules.landMP | 0, 1, 4); g.rules.seaMP = clamp(g.rules.seaMP | 0, 1, 8);
+    for (let i = 0; i < nN; i++) { g.treaty.push(new Array(nN).fill(0)); g.treatyUsed.push(new Array(nN).fill(0)); g.peaceAsk.push(new Array(nN).fill(0)); }
+    const start = opts.startTroops || 12;
+    for (let i = 0; i < nN; i++) {
+      const c = m.caps[i];
+      g.nations.push({ id: i, name: NATIONS[i].name, color: NATIONS[i].color, alive: true, morale: 55, capital: c.i, persona: personas[i % personas.length], killedBy: -1, grudge: new Array(nN).fill(0), focus: -1, speech: false, jit: prng() });
+      c.owner = i; c.capOf = i;
+      for (const j of c.nb) { const t = g.tiles[j]; if (t.t !== SEA && t.t !== MOUNT && !t.city) t.owner = i; }
+      const troops = Array.isArray(start) ? (start[i] == null ? 12 : start[i]) : start;
+      c.army = { o: i, n: clamp(Math.round(troops), 2, CAP), m: 60, mv: false };
+    }
+    for (const t of g.tiles) {
+      if (t.city !== 1) continue;
+      const dc = Math.min(...m.caps.map(c => dist(c, t)));
+      const n = 3 + Math.floor(prng() * 4) + Math.floor(dc / 5) + (t.port ? 1 : 0);
+      t.army = { o: NEUTRAL, n, m: 45, mv: false, base: n };
+    }
+    startNationTurn(g, 0);
+    return g;
+  }
+
+  /* ---------- rules ---------- */
+  const mult = m => 0.6 + 0.8 * clamp(m, 0, 100) / 100;
+  function defBonus(t) {
+    if (t.t === SEA) return 1;
+    return TER[t.t].def * (t.city === 2 ? 1.35 : t.city === 1 ? 1.2 : 1);
+  }
+  function levelOf(g, n) { return g.levels && g.levels[n] != null ? g.levels[n] : g.difficulty; }
+  function isHuman(g, n) { return n === 0 && !g.spectate; }
+  function moraleBonus(g, n) { const m = g.nations[n].morale; return m >= 75 ? 1 : m <= 25 ? -1 : 0; }
+  function stats(g, n) {
+    let land = 0, cities = 0, ports = 0, troops = 0, armies = 0;
+    for (const t of g.tiles) {
+      if (t.owner === n && t.t !== SEA) { land++; if (t.city) { cities++; if (t.port) ports++; } }
+      if (t.army && t.army.o === n) { troops += t.army.n; armies++; }
+    }
+    return { land, cities, ports, troops, armies };
+  }
+  function ordersFor(g, n, st) {
+    st = st || stats(g, n);
+    let o = g.rules && g.rules.orders === "fixed" ? 5 : clamp(4 + Math.ceil(st.cities / 2), 5, 14);
+    if (g.rules && g.rules.ordersN > 0) o = g.rules.ordersN | 0;
+    if (!isHuman(g, n)) o += LEVELS[levelOf(g, n)].orders;
+    return Math.max(3, o);
+  }
+  // Supply: a realm can feed 20 troops plus 16 per city. Cities stop recruiting once the realm is at its limit.
+  function supplyCap(g, n, st) { if (g.rules && g.rules.supply === "unlimited") return Infinity; return 20 + 16 * (st || stats(g, n)).cities; }
+  function production(g, n, t, st) {
+    let p = t.city === 2 ? 3 : 2;
+    if (t.capOf === n) p += Math.floor(st.land / 15);
+    p += moraleBonus(g, n);
+    if (!isHuman(g, n)) p += LEVELS[levelOf(g, n)].prod;
+    return Math.max(1, p);
+  }
+  function adjRealm(g, n, d) { if (n >= 0 && g.nations[n]) g.nations[n].morale = clamp(g.nations[n].morale + d, 0, 100); }
+  function armiesNear(g, t, n, r) { const out = []; for (const u of g.tiles) if (u.army && u.army.o === n && dist(u, t) <= r) out.push(u.army); return out; }
+
+  function startNationTurn(g, n) {
+    const nat = g.nations[n];
+    nat.morale += (50 - nat.morale) * 0.1;
+    const st = stats(g, n);
+    for (const t of g.tiles) {
+      const a = t.army;
+      if (!a || a.o !== n) continue;
+      a.mv = false;
+      if (t.t === SEA) a.m -= 3;
+      else if (t.owner === n) { const tgt = nat.morale + (t.city ? 20 : 5); a.m += (tgt - a.m) * 0.2; }
+      else a.m -= t.nb.some(j => g.tiles[j].owner === n) ? 1 : 4;
+      a.m = clamp(a.m, 5, 99);
+    }
+    let room = supplyCap(g, n, st) - st.troops;
+    const myCities = g.tiles.filter(t => t.city && t.owner === n).sort((a, b) => b.city - a.city);
+    for (const t of myCities) {
+      if (room <= 0) break;
+      const p = Math.min(room, production(g, n, t, st));
+      room -= p;
+      const rm = clamp(nat.morale, 20, 80);
+      if (t.army && t.army.o === n) {
+        const a = t.army, nn = Math.min(CAP, a.n + p), add = nn - a.n;
+        if (add > 0) { a.m = (a.m * a.n + rm * add) / nn; a.n = nn; }
+      } else if (!t.army) t.army = { o: n, n: p, m: rm, mv: false };
+    }
+    if (n === firstAlive(g)) {
+      for (const t of g.tiles) {
+        const a = t.army;
+        if (a && a.o === NEUTRAL && t.city && g.turn % 3 === 0 && a.n < Math.round((a.base || 4) * 1.5)) a.n++;
+      }
+    }
+    g.orders = ordersFor(g, n, st);
+    g._ai = null;
+    if (nat.grudge) for (let k = 0; k < nat.grudge.length; k++) nat.grudge[k] *= 0.92;
+    if (!isHuman(g, n) && nat.alive) { chooseFocus(g, n); aiDiplomacy(g, n); }
+  }
+  /* ---------- diplomacy ---------- */
+  const PEACE_TURNS = 12;
+  function atPeace(g, a, b) { return !!(g.treaty && a >= 0 && b >= 0 && a !== b && g.treaty[a] && g.treaty[a][b] > g.turn); }
+  function peaceLeft(g, a, b) { return atPeace(g, a, b) ? g.treaty[a][b] - g.turn : 0; }
+  function canPropose(g, a, b) {
+    if (!g.rules.peace || a === b || a < 0 || b < 0) return "off";
+    if (!g.nations[a].alive || !g.nations[b].alive) return "dead";
+    if (atPeace(g, a, b)) return "peace";
+    if (g.treatyUsed[a][b]) return "used";
+    if (g.peaceAsk[a][b] > g.turn) return "wait";
+    return null;
+  }
+  // How keen realm `ai` is to stop fighting `other` (0..1+).
+  function peaceWillingness(g, ai, other) {
+    const A = stats(g, ai), O = stats(g, other), nat = g.nations[ai];
+    let w = 0.35;
+    w += clamp(((O.troops + 5) / (A.troops + 5) - 1) * 0.45, -0.3, 0.45);
+    let fronts = 0;
+    for (const m of g.nations) if (m.alive && m.id !== ai && m.id !== other && !atPeace(g, ai, m.id) && contact(g, ai, m.id) > 0) fronts++;
+    w += Math.min(0.3, fronts * 0.15);
+    if (nat.focus === other) w -= 0.35;
+    w -= clamp((nat.grudge ? nat.grudge[other] : 0) / 80, 0, 0.4);
+    const cities = g.nations.map(n => n.alive ? stats(g, n.id).cities : 0), alive = g.nations.filter(n => n.alive).length;
+    const avg = cities.reduce((a, b) => a + b, 0) / Math.max(1, alive);
+    if (cities[other] > avg * 1.5 && cities[other] >= 6) w -= 0.25;
+    if (nat.morale < 30) w += 0.15;
+    return w;
+  }
+  function signPeace(g, a, b) {
+    g.treaty[a][b] = g.treaty[b][a] = g.turn + PEACE_TURNS;
+    g.treatyUsed[a][b] = g.treatyUsed[b][a] = 1;
+    adjRealm(g, a, 3); adjRealm(g, b, 3);
+    g.events.push({ type: "peace", a, b, until: g.turn + PEACE_TURNS });
+  }
+  function proposePeace(g, from, to) {
+    const why = canPropose(g, from, to);
+    if (why) return { ok: false, reason: why };
+    const w = peaceWillingness(g, to, from);
+    if (w >= 0.6) { signPeace(g, from, to); return { ok: true, accepted: true }; }
+    g.peaceAsk[from][to] = g.turn + 5;
+    g.events.push({ type: "refuse", a: from, b: to });
+    return { ok: true, accepted: false };
+  }
+  function answerOffer(g, from, accept) {
+    g.offers = (g.offers || []).filter(o => o.from !== from);
+    if (accept && !canPropose(g, from, 0)) signPeace(g, from, 0);
+    else g.peaceAsk[from][0] = g.turn + 6;
+  }
+  function declareWar(g, a, b) {
+    if (!atPeace(g, a, b)) return false;
+    g.treaty[a][b] = g.treaty[b][a] = 0;
+    adjRealm(g, a, -12);
+    for (const m of g.nations) if (m.grudge && m.id !== a) m.grudge[a] += m.id === b ? 60 : 15;
+    g.events.push({ type: "war", a, b });
+    return true;
+  }
+  function contact(g, a, b) {
+    let c = 0;
+    for (const t of g.tiles) if (t.owner === a && t.t !== SEA) for (const j of t.nb) if (g.tiles[j].owner === b) { c++; break; }
+    return c;
+  }
+  // Each AI picks one main enemy: close, beatable, or someone who hurt it. Realms avoid all piling onto one
+  // target unless that target is running away with the game.
+  function chooseFocus(g, n) {
+    const nat = g.nations[n], me = stats(g, n), cap = g.tiles[nat.capital];
+    const alive = g.nations.filter(x => x.alive);
+    const cities = g.nations.map(x => x.alive ? stats(g, x.id).cities : 0);
+    const avg = cities.reduce((a, b) => a + b, 0) / Math.max(1, alive.length);
+    let best = -1, bs = -1;
+    for (const o of alive) {
+      const m = o.id;
+      if (m === n || atPeace(g, n, m)) continue;
+      const them = stats(g, m), ocap = g.tiles[o.capital];
+      let s = contact(g, n, m) * 0.6 + 14 / (1 + dist(cap, ocap) * 0.3);
+      s *= clamp((me.troops + 5) / (them.troops + 5), 0.4, 2);
+      s += (nat.grudge ? nat.grudge[m] : 0) * 0.08;
+      const runaway = cities[m] > avg * 1.5 && cities[m] >= 6;
+      if (runaway) s *= 1.5;
+      else {
+        let k = 0; for (const x of alive) if (x.id !== n && x.id !== m && x.focus === m && !isHuman(g, x.id)) k++;
+        s /= 1 + 0.6 * k;
+      }
+      s *= 0.85 + 0.3 * (((nat.jit || 0.5) * 7.3 + m * 0.37) % 1);
+      if (m === nat.focus) s *= 1.25;
+      if (s > bs) { bs = s; best = m; }
+    }
+    nat.focus = best;
+  }
+  function aiDiplomacy(g, n) {
+    if (!g.rules.peace || LEVELS[levelOf(g, n)].noise > 0.5) return;
+    for (const o of g.nations) {
+      const m = o.id;
+      if (m === n || !o.alive || canPropose(g, n, m)) continue;
+      const mine = peaceWillingness(g, n, m);
+      if (mine < 0.55 || g.rng() > 0.35) continue;
+      if (isHuman(g, m)) {
+        if (!(g.offers || []).some(x => x.from === n)) g.offers.push({ from: n });
+      } else if (peaceWillingness(g, m, n) >= 0.55) signPeace(g, n, m);
+      else g.peaceAsk[n][m] = g.turn + 4;
+    }
+  }
+  // Once per game: a rousing speech lifts every army and the realm.
+  function giveSpeech(g, n) {
+    const nat = g.nations[n];
+    if (!g.rules.speech || !nat || !nat.alive || nat.speech) return false;
+    nat.speech = true;
+    for (const t of g.tiles) if (t.army && t.army.o === n) t.army.m = clamp(t.army.m + 22, 5, 99);
+    adjRealm(g, n, 15);
+    g.events.push({ type: "speech", n });
+    return true;
+  }
+
+  function firstAlive(g) { for (const n of g.nations) if (n.alive) return n.id; return 0; }
+
+  // Probability that strength a beats strength d when both roll x0.85-1.15.
+  const ROLL = []; for (let k = 0; k < 11; k++) ROLL.push(0.85 + 0.03 * k);
+  function winP(a, d) {
+    if (d <= 0) return 1;
+    let w = 0;
+    for (const x of ROLL) for (const y of ROLL) if (a * x > d * y) w++;
+    return w / (ROLL.length * ROLL.length);
+  }
+  function battleOdds(g, att, ac, def, defTile, amph) {
+    const a = ac * mult(att.m) * (amph ? AMPHIB : 1);
+    const d = def.n * mult(def.m) * defBonus(defTile);
+    const p = winP(a, d);
+    const left = a > d ? Math.min(ac, Math.max(1, Math.round(Math.sqrt(a * a - d * d) / (mult(att.m) * (amph ? AMPHIB : 1))))) : 0;
+    return { p, left, a, d };
+  }
+  function resolve(A, mA, D, mD, rng) {
+    const a = A * mA * (0.85 + 0.3 * rng());
+    const d = D * mD * (0.85 + 0.3 * rng());
+    if (a > d) return { win: true, left: Math.min(A, Math.max(1, Math.round(Math.sqrt(a * a - d * d) / mA))) };
+    return { win: false, left: Math.min(D, Math.max(1, Math.round(Math.sqrt(d * d - a * a) / mD))) };
+  }
+
+  /* ---------- movement ---------- */
+  // Min-heap keyed by cost.
+  function Heap() { this.k = []; this.v = []; }
+  Heap.prototype.push = function (key, val) {
+    const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val);
+    while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= k[i]) break; [k[p], k[i]] = [k[i], k[p]]; [v[p], v[i]] = [v[i], v[p]]; i = p; }
+  };
+  Heap.prototype.pop = function () {
+    const k = this.k, v = this.v, top = v[0], last = k.length - 1;
+    k[0] = k[last]; v[0] = v[last]; k.pop(); v.pop();
+    let i = 0;
+    for (;;) {
+      const l = 2 * i + 1, r = l + 1; let m = i;
+      if (l < k.length && k[l] < k[m]) m = l;
+      if (r < k.length && k[r] < k[m]) m = r;
+      if (m === i) break;
+      [k[m], k[i]] = [k[i], k[m]]; [v[m], v[i]] = [v[i], v[m]]; i = m;
+    }
+    return top;
+  };
+  Heap.prototype.size = function () { return this.k.length; };
+
+  function canSail(g, t, n) { return t.t === SEA || (t.port && t.city && t.owner === n); }
+
+  // Where can the army on tile s go this turn? Returns ends (idx -> {cost, prev, sea}) and attack targets (idx -> {from, amph}).
+  function reach(g, s) {
+    const T = g.tiles, a = s.army, n = a.o;
+    const ends = new Map(), targets = new Map();
+    const peace = o => o >= 0 && o !== n && atPeace(g, n, o);
+    const hostile = t => t.army && t.army.o !== n && !peace(t.army.o);
+    const blocked = t => (t.army && peace(t.army.o)) || (t.t !== SEA && peace(t.owner));
+    const enemyAdj = (t, seaOnly) => t.nb.some(j => { const b = T[j].army; return b && b.o >= 0 && b.o !== n && !peace(b.o) && (!seaOnly || T[j].t === SEA); });
+    const LMP = g.rules.landMP, SMP = g.rules.seaMP;
+    const addTarget = (ti, from, amph, cost) => {
+      const old = targets.get(ti);
+      const rankOf = x => (x.from === s.i ? 0 : 10) + (x.amph ? 5 : 0) + x.cost * 0.1;
+      const nw = { from, amph, cost };
+      if (!old || rankOf(nw) < rankOf(old)) targets.set(ti, nw);
+    };
+    const canStage = u => u === s || !u.army;
+    if (s.t !== SEA) {
+      const cost = new Map([[s.i, 0]]), prev = new Map();
+      const h = new Heap(); h.push(0, s.i);
+      while (h.size()) {
+        const ui = h.pop(), u = T[ui], cu = cost.get(ui);
+        if (u !== s && (enemyAdj(u, false) || (u.city && u.owner !== n))) continue;
+        for (const vi of u.nb) {
+          const v = T[vi];
+          if (v.t === SEA || v.t === MOUNT || blocked(v)) continue;
+          if (hostile(v)) { if (canStage(u)) addTarget(vi, ui, false, cu); continue; }
+          const nc = cu + TER[v.t].cost;
+          if (nc > LMP && u !== s) continue;
+          if (!cost.has(vi) || nc < cost.get(vi)) { cost.set(vi, nc); prev.set(vi, ui); h.push(nc, vi); }
+        }
+      }
+      for (const [i, c] of cost) if (i !== s.i) ends.set(i, { cost: c, prev: prev.get(i), sea: false });
+    }
+    if (canSail(g, s, n)) {
+      const cost = new Map([[s.i, 0]]), prev = new Map();
+      const h = new Heap(); h.push(0, s.i);
+      while (h.size()) {
+        const ui = h.pop(), u = T[ui], cu = cost.get(ui);
+        const stopped = u !== s && enemyAdj(u, true);
+        for (const vi of u.nb) {
+          const v = T[vi];
+          if (blocked(v)) continue;
+          if (v.t === SEA) {
+            if (hostile(v)) { if (canStage(u)) addTarget(vi, ui, false, cu); continue; }
+            if (stopped || cu + 1 > SMP) continue;
+            if (!cost.has(vi) || cu + 1 < cost.get(vi)) { cost.set(vi, cu + 1); prev.set(vi, ui); h.push(cu + 1, vi); }
+          } else if (u.t === SEA && v.t !== MOUNT) {
+            // a fleet leaving a dock must put to sea first: no port-to-port strikes (or landings) in one order
+            const dockStrike = s.t !== SEA && v.port && v.city && v.owner !== n;
+            if (hostile(v)) { if (canStage(u) && !dockStrike) addTarget(vi, ui, true, cu); continue; }
+            if (dockStrike) continue;
+            if (!ends.has(vi) || ends.get(vi).sea) {
+              const old = ends.get(vi);
+              if (!old || cu + 1 < old.cost) ends.set(vi, { cost: cu + 1, prev: ui, sea: true, land: true });
+            }
+          }
+        }
+      }
+      for (const [i, c] of cost) if (i !== s.i && !ends.has(i)) ends.set(i, { cost: c, prev: prev.get(i), sea: true });
+      // ends store a pointer into the sea search for landing paths
+      ends.forEach(e => { if (e.sea) e.seaPrev = prev; });
+    }
+    // remove ends occupied by foreign armies (can't happen) and keep own-army ends as merges
+    for (const [i] of ends) { const t = T[i]; if (t.army && t.army.o !== n) ends.delete(i); }
+    return { s, ends, targets, landPrev: null };
+  }
+
+  function pathTo(g, R, idx) {
+    const path = [idx];
+    let e = R.ends.get(idx);
+    if (!e) return [R.s.i];
+    let cur = e.prev, guard = 0;
+    while (cur !== undefined && cur !== R.s.i && guard++ < 200) {
+      path.push(cur);
+      const ce = R.ends.get(cur);
+      if (e.sea) cur = e.seaPrev.get(cur); else cur = ce ? ce.prev : undefined;
+    }
+    path.push(R.s.i);
+    return path.reverse();
+  }
+
+  function sendCount(a, mode) {
+    if (typeof mode === "number") return clamp(Math.floor(mode), 1, a.n);
+    if (mode === "half") return a.n >= 2 ? Math.ceil(a.n / 2) : a.n;
+    if (mode === "third") return clamp(Math.ceil(a.n / 3), 1, a.n);
+    if (mode === "quarter") return clamp(Math.ceil(a.n / 4), 1, a.n);
+    if (mode === "leave1") return Math.max(1, a.n - 1);
+    return a.n;
+  }
+
+  function claim(g, t, n) { if (t.t !== SEA && !t.city) t.owner = n; }
+
+  function captureCity(g, t, n) {
+    const prev = t.owner;
+    t.owner = n;
+    for (const j of t.nb) { const u = g.tiles[j]; if (u.t !== SEA && !u.city && (u.owner === prev || u.owner === NEUTRAL) && !(u.army && u.army.o !== n)) u.owner = n; }
+    const capital = t.capOf >= 0 && t.capOf !== n && g.nations[t.capOf].alive;
+    adjRealm(g, n, capital ? 15 : 6);
+    if (t.army && t.army.o === n) t.army.m = clamp(t.army.m + 6, 5, 99);
+    if (prev >= 0) {
+      adjRealm(g, prev, -8);
+      if (g.nations[prev].grudge) g.nations[prev].grudge[n] += 25;
+      for (const a of armiesNear(g, t, prev, 4)) a.m = clamp(a.m - 6, 5, 99);
+    }
+    g.events.push({ type: "capture", n, prev, at: t.i, city: t.city, port: t.port, name: t.name });
+    if (capital) eliminate(g, t.capOf, n);
+  }
+
+  function eliminate(g, v, by) {
+    const nat = g.nations[v];
+    nat.alive = false; nat.killedBy = by;
+    let cities = 0;
+    for (const t of g.tiles) {
+      if (t.owner === v) { t.owner = by; if (t.city) cities++; }
+      if (t.army && t.army.o === v) t.army = null;
+    }
+    adjRealm(g, by, 20);
+    for (const t of g.tiles) if (t.army && t.army.o === by) t.army.m = clamp(t.army.m + 10, 5, 99);
+    for (const o of g.nations) if (o.alive && o.id !== by) adjRealm(g, o.id, -5);
+    g.events.push({ type: "fall", n: v, by, cities });
+    checkEnd(g);
+  }
+
+  function checkEnd(g) {
+    if (g.over) return;
+    const alive = g.nations.filter(n => n.alive);
+    if (alive.length <= 1) { g.over = true; g.winner = alive.length ? alive[0].id : null; g.events.push({ type: "end", winner: g.winner }); }
+    else if (!g.nations[0].alive && !g.spectate) { g.over = true; g.winner = null; g.events.push({ type: "end", winner: null, lost: true }); }
+  }
+
+  function validOrder(g, s) {
+    if (g.over) return "over";
+    if (!s || !s.army) return "noarmy";
+    if (s.army.o !== g.current) return "notyours";
+    if (s.army.mv) return "moved";
+    if (g.orders <= 0) return "noorders";
+    return null;
+  }
+
+  // Detach `send` troops from the army on s and walk them along path (claiming land), ending on the last tile.
+  function relocate(g, s, path, send) {
+    const a = s.army, n = a.o;
+    const dest = g.tiles[path[path.length - 1]];
+    let moving;
+    if (send >= a.n) { moving = a; s.army = null; }
+    else { a.n -= send; moving = { o: n, n: send, m: a.m, mv: false }; }
+    for (let k = 1; k < path.length; k++) claim(g, g.tiles[path[k]], n);
+    let merged = false;
+    if (dest.army && dest.army.o === n) {
+      const b = dest.army, nn = Math.min(CAP, b.n + moving.n), add = nn - b.n;
+      b.m = (b.m * b.n + moving.m * add) / Math.max(1, nn); b.n = nn; b.mv = true;
+      const spill = moving.n - add;
+      if (spill > 0) { if (!s.army) s.army = { o: n, n: spill, m: moving.m, mv: true }; else s.army.n += spill; }
+      merged = true; moving = b;
+    } else { dest.army = moving; moving.mv = true; }
+    return { army: moving, merged };
+  }
+
+  function moveArmy(g, s, toIdx, mode) {
+    const err = validOrder(g, s); if (err) return { ok: false, reason: err };
+    const R = reach(g, s);
+    if (!R.ends.has(toIdx)) return { ok: false, reason: "unreachable" };
+    const n = s.army.o, send = sendCount(s.army, mode);
+    const path = pathTo(g, R, toIdx);
+    const dest = g.tiles[toIdx];
+    const res = relocate(g, s, path, send);
+    g.orders--;
+    g.events.push({ type: "move", n, path, count: send, merged: res.merged, sea: dest.t === SEA });
+    if (dest.city && dest.owner !== n) captureCity(g, dest, n);
+    else if (dest.t !== SEA) dest.owner = n;
+    return { ok: true, type: "move", send, merged: res.merged };
+  }
+
+  // Rail transfer: from one of your cities, send troops to any other city of yours for a few orders.
+  function relayCost(g) { return clamp((g.rules && g.rules.relayCost) | 0, 1, 6); }
+  function relayTargets(g, s) {
+    const out = [];
+    if (!g.rules || !g.rules.relay || validOrder(g, s) || !s.city || s.owner !== s.army.o || g.orders < relayCost(g)) return out;
+    const n = s.army.o;
+    for (const d of g.tiles) {
+      if (d === s || !d.city || d.owner !== n || d.t === SEA) continue;
+      if (d.army && (d.army.o !== n || d.army.n >= CAP)) continue;
+      out.push(d.i);
+    }
+    return out;
+  }
+  function relayArmy(g, s, toIdx, mode) {
+    const err = validOrder(g, s); if (err) return { ok: false, reason: err };
+    if (!relayTargets(g, s).includes(toIdx)) return { ok: false, reason: "unreachable" };
+    const n = s.army.o, send = sendCount(s.army, mode);
+    const res = relocate(g, s, [s.i, toIdx], send);
+    g.orders -= relayCost(g);
+    g.events.push({ type: "move", n, path: [s.i, toIdx], count: send, merged: res.merged, sea: false, relay: true });
+    return { ok: true, type: "relay", send, merged: res.merged, cost: relayCost(g) };
+  }
+
+  function attack(g, s, targetIdx, mode) {
+    const err = validOrder(g, s); if (err) return { ok: false, reason: err };
+    const R = reach(g, s);
+    const tg = R.targets.get(targetIdx);
+    if (!tg) return { ok: false, reason: "unreachable" };
+    const n = s.army.o, send = sendCount(s.army, mode);
+    const T = g.tiles[targetIdx], def = T.army, dOwner = def.o;
+    let att, stage = g.tiles[tg.from], path = [s.i];
+    if (stage !== s) {
+      path = pathTo(g, R, tg.from);
+      att = relocate(g, s, path, send).army;
+      g.events.push({ type: "move", n, path, count: send, sea: stage.t === SEA, staging: true });
+    } else if (send < s.army.n) {
+      s.army.n -= send; att = { o: n, n: send, m: s.army.m, mv: true };
+    } else att = s.army;
+    const mA = mult(att.m) * (tg.amph ? AMPHIB : 1), mD = mult(def.m) * defBonus(T);
+    const A0 = att.n, D0 = def.n;
+    if (dOwner >= 0 && g.nations[dOwner].grudge) g.nations[dOwner].grudge[n] += A0;
+    const res = resolve(A0, mA, D0, mD, g.rng);
+    att.mv = true;
+    g.orders--;
+    if (stage.army === att) stage.army = null;
+    if (res.win) {
+      att.n = res.left;
+      att.m = clamp(att.m + 8 + 6 * Math.min(2, D0 / Math.max(1, A0)), 5, 99);
+      T.army = att;
+      adjRealm(g, n, 2); adjRealm(g, dOwner, -3);
+      if (dOwner >= 0) for (const a of armiesNear(g, T, dOwner, 3)) a.m = clamp(a.m - 4, 5, 99);
+    } else {
+      def.n = res.left;
+      def.m = clamp(def.m + 4 + 3 * Math.min(2, A0 / Math.max(1, D0)), 5, 99);
+      adjRealm(g, n, -3); adjRealm(g, dOwner, 2);
+      for (const a of armiesNear(g, stage, n, 3)) a.m = clamp(a.m - 3, 5, 99);
+    }
+    g.events.push({ type: "battle", n, def: dOwner, from: stage.i, at: targetIdx, win: res.win, att: A0, defN: D0, left: res.left, amph: tg.amph, city: T.city, name: T.name });
+    if (res.win) {
+      if (T.city && T.owner !== n) captureCity(g, T, n);
+      else if (T.t !== SEA) T.owner = n;
+    }
+    checkEnd(g);
+    return { ok: true, type: "attack", win: res.win, left: res.left, send };
+  }
+
+  function nextAlive(g, c) {
+    const N = g.nations.length;
+    for (let i = 1; i <= N; i++) { const n = (c + i) % N; if (g.nations[n].alive) return n; }
+    return c;
+  }
+  function score(g, n) { const s = stats(g, n); return s.cities * 6 + s.land + s.troops * 0.2; }
+  function advance(g) {
+    if (g.over) return;
+    const prev = g.current, nx = nextAlive(g, prev);
+    if (nx <= prev) {
+      g.turn++;
+      if (g.turn > g.maxTurns) {
+        g.over = true;
+        const best = g.nations.filter(n => n.alive).sort((a, b) => score(g, b.id) - score(g, a.id))[0];
+        g.winner = best ? best.id : null; g.events.push({ type: "end", winner: g.winner, capped: true });
+        return;
+      }
+    }
+    g.current = nx;
+    startNationTurn(g, nx);
+  }
+  function endTurn(g) { if (!g.over) advance(g); }
+
+  /* ---------- AI ----------
+     The AI spends its orders one at a time. For every order it:
+       1. Builds a danger map (how hard each hex could be hit next turn) and a list of goals: cities to take,
+          enemy armies to destroy, and its own threatened cities to reinforce. Goals are ranked by value and
+          distance and the top K get a travel-time field that knows about ports and sea lanes.
+       2. For every unmoved army it scores each possible attack (win chance x prize - expected losses, plus
+          "softening" blows on General+ when several armies can hit the same target) and each possible move
+          (progress toward its best goal, scaled by whether it can actually win there, merging into bigger stacks,
+          capturing empty cities on the way, minus danger at the destination and minus the risk of leaving a
+          city uncovered). Threatened cities keep a garrison and can send only the surplus.
+       3. Executes the single best order, then re-plans. It stops when orders run out or nothing is worth doing.
+     Personalities shift how much each realm values attacking, expanding and safety. */
+  function aiCityValue(g, t, n, ctx) {
+    let v = t.city === 2 ? 45 : 28;
+    if (t.port) v += ctx.myPorts ? 6 : 22;
+    if (t.city === 2 && t.capOf >= 0 && t.capOf !== n && g.nations[t.capOf].alive) v = 100 + 6 * ctx.cityCount[t.capOf];
+    const P = ctx.P;
+    v *= t.owner < 0 ? P.exp : P.atk;
+    if (ctx.L.soften && t.owner >= 0 && t.owner === ctx.leader && t.owner !== n) v *= 1.2;
+    // concentrate on the chosen enemy instead of fighting everyone at once
+    if (t.owner >= 0 && t.owner !== n) v *= t.owner === ctx.focus ? 1.3 : 0.65;
+    return v;
+  }
+
+  function aiContext(g, n) {
+    const T = g.tiles, L = LEVELS[levelOf(g, n)], P = PERSONAS[g.nations[n].persona];
+    const N = T.length;
+    const cityCount = g.nations.map(() => 0);
+    let myPorts = 0; const portSig = [];
+    for (const t of T) if (t.city && t.owner >= 0) { cityCount[t.owner]++; if (t.owner === n && t.port) { myPorts++; portSig.push(t.i); } }
+    let leader = -1, lc = -1;
+    cityCount.forEach((c, i) => { if (g.nations[i].alive && c > lc) { lc = c; leader = i; } });
+    const danger = new Float32Array(N), farDanger = new Float32Array(N);
+    const mine = [], foes = [];
+    for (const t of T) {
+      const a = t.army; if (!a) continue;
+      if (a.o === n) mine.push(t); else if (a.o >= 0 && !(atPeace(g, n, a.o) && peaceLeft(g, n, a.o) > 1)) foes.push(t);
+    }
+    const LMP = g.rules.landMP, SMP = g.rules.seaMP;
+    for (const e of foes) {
+      const S = e.army.n * mult(e.army.m);
+      const naval = canSail(g, e, e.army.o);
+      const rng = naval ? SMP + 2 : LMP + 1, far = naval ? SMP * 2 + 1 : LMP * 3;
+      for (let r = Math.max(0, e.r - far); r <= Math.min(g.H - 1, e.r + far); r++) {
+        for (let c = Math.max(0, e.c - far - 1); c <= Math.min(g.W - 1, e.c + far + 1); c++) {
+          const u = T[r * g.W + c], d = dist(e, u);
+          if (d <= rng && danger[u.i] < S) danger[u.i] = S;
+          if (d <= far && farDanger[u.i] < S * 0.6) farDanger[u.i] = S * 0.6;
+        }
+      }
+    }
+    const ctx = { n, L, P, cityCount, myPorts, leader, danger, farDanger, mine, foes, goals: [], focus: g.nations[n].focus };
+    // the capital is the realm: watch every enemy stack that could reach it in a few turns
+    const capT = T[g.nations[n].capital];
+    let capThreat = 0;
+    if (capT && capT.capOf === n && capT.owner === n) {
+      for (const e of foes) {
+        const d = dist(e, capT), naval = canSail(g, e, e.army.o) || e.t === SEA;
+        const reachD = naval ? SMP * 2 + 4 : LMP * 4 + 1;
+        if (d > reachD) continue;
+        const w = L.soften ? clamp(1.25 - d / reachD, 0.35, 1) : clamp(1 - d / reachD, 0, 0.6);
+        capThreat = Math.max(capThreat, e.army.n * mult(e.army.m) * w);
+      }
+    }
+    capThreat = Math.max(capThreat, capT ? farDanger[capT.i] : 0);
+    if (!g._ai || g._ai.n !== n || g._ai.portSig !== portSig.join(",")) g._ai = { n, portSig: portSig.join(","), fields: new Map(), assigned: new Map() };
+    const threatOf = t => Math.max(danger[t.i], t.city === 2 && t.capOf === n ? capThreat : 0);
+    ctx.threatOf = threatOf;
+    const goals = [];
+    for (const t of T) {
+      if (t.city && t.owner !== n) {
+        if (atPeace(g, n, t.owner)) continue;
+        const a = t.army;
+        const req = a ? a.n * mult(a.m) * defBonus(t) * 1.2 + 1 : 1.5;
+        goals.push({ i: t.i, v: aiCityValue(g, t, n, ctx), req, kind: "city" });
+      } else if (t.city && t.owner === n) {
+        const thr = threatOf(t); if (thr <= 0) continue;
+        const gar = t.army && t.army.o === n ? t.army.n * mult(t.army.m) * defBonus(t) : 0;
+        const deficit = thr * 1.15 - gar;
+        if (deficit <= 0) continue;
+        const v = aiCityValue(g, t, n, ctx) / (t.owner < 0 ? P.exp : P.atk) * (t.city === 2 && t.capOf === n ? (L.soften ? 4 : 2.5) : 1) * L.defend * P.caution * clamp(deficit / thr, 0.25, 1);
+        goals.push({ i: t.i, v, req: deficit, kind: "defend" });
+      }
+    }
+    for (const e of foes) {
+      if (e.city || atPeace(g, n, e.army.o)) continue;
+      let v = 3 + e.army.n * 0.5;
+      const nearMine = T.some(u => u.city && u.owner === n && dist(u, e) <= 3);
+      if (nearMine) v += 10 + e.army.n * 0.8;
+      else if (e.army.o !== ctx.focus) v *= 0.6;
+      goals.push({ i: e.i, v: v * P.atk, req: e.army.n * mult(e.army.m) * defBonus(e) * 1.15, kind: "army" });
+    }
+    // rank by value over rough distance to our nearest army
+    for (const gl of goals) {
+      const t = T[gl.i];
+      let md = 99; for (const m of mine) { const d = dist(m, t); if (d < md) md = d; }
+      gl.rank = gl.v / (1 + 0.25 * md) * (gl.kind === "defend" ? 2 : 1);
+      const asg = g._ai.assigned.get(gl.i) || 0;
+      if (asg >= gl.req * 1.5) gl.v *= 0.35;
+    }
+    goals.sort((a, b) => b.rank - a.rank);
+    ctx.goals = goals.slice(0, L.K);
+    for (const gl of ctx.goals) gl.field = aiField(g, n, gl.i);
+    return ctx;
+  }
+
+  // Travel time (in turns) from every hex to goal. Land steps cost terrain/2, sailing 1/5 per hex,
+  // embarking only from our own ports, landing anywhere on a coast.
+  function aiField(g, n, gi) {
+    const cache = g._ai.fields;
+    if (cache.has(gi)) return cache.get(gi);
+    const T = g.tiles, f = new Float64Array(T.length).fill(Infinity);
+    const LMP = g.rules.landMP, SMP = g.rules.seaMP;
+    const h = new Heap(); f[gi] = 0; h.push(0, gi);
+    while (h.size()) {
+      const ui = h.pop(), u = T[ui], cu = f[ui];
+      for (const vi of u.nb) {
+        const v = T[vi];
+        if (v.t === MOUNT) continue;
+        let c;
+        if (u.t !== SEA && v.t !== SEA) c = Math.min(TER[u.t].cost, LMP) / LMP;
+        else if (u.t === SEA && v.t === SEA) c = 1 / SMP;
+        else if (u.t !== SEA && v.t === SEA) c = 0.5;               // landing from v onto u
+        else { if (!(v.port && v.city && v.owner === n)) continue; c = 0.6; } // embarking at v
+        if (u.city && u.owner !== n && ui !== gi) c += 0.5;          // foreign cities stop a march
+        const nc = cu + c;
+        if (nc < f[vi]) { f[vi] = nc; h.push(nc, vi); }
+      }
+    }
+    cache.set(gi, f);
+    return f;
+  }
+
+  function aiPotential(gl, S, t) {
+    if (!isFinite(t)) return 0;
+    const feas = clamp((S / Math.max(0.5, gl.req) - 0.6) / 0.8, 0, 1);
+    return gl.v * (0.3 + 0.7 * feas) * Math.exp(-0.22 * t * Math.min(1, gl.speed || 1));
+  }
+
+  function aiAct(g, n) {
+    if (g.over || g.current !== n || g.orders <= 0) return false;
+    const ctx = aiContext(g, n), T = g.tiles, L = ctx.L, P = ctx.P;
+    // a rousing speech when the realm is shaken or the capital is in danger (once per game)
+    if (g.rules.speech && !g.nations[n].speech && !g._ai.spoke && L.noise <= 0.5) {
+      g._ai.spoke = true;
+      const cap = T[g.nations[n].capital];
+      const gar = cap && cap.army && cap.army.o === n ? cap.army.n * mult(cap.army.m) * defBonus(cap) : 0;
+      if (g.nations[n].morale < 32 || (cap && cap.owner === n && ctx.threatOf(cap) > gar * 1.1 && ctx.threatOf(cap) > 6)) giveSpeech(g, n);
+    }
+    // long wars make every realm bolder so stalemates break
+    const caution = L.caution * P.caution * Math.max(0.55, 1 - Math.max(0, g.turn - 50) / 150);
+    const noise = () => 1 + (g.rng() * 2 - 1) * L.noise;
+    let best = null;
+    const consider = (sc, act) => { if (!best || sc > best.sc) best = Object.assign({ sc }, act); };
+    const mineStr = ctx.mine.map(t => ({ t, S: t.army.n * mult(t.army.m) }));
+    for (const s of ctx.mine) {
+      const a = s.army;
+      if (a.mv) continue;
+      if (L.skip && g.rng() < L.skip) continue;
+      const mA = mult(a.m), A = a.n * mA;
+      // keep a garrison on threatened own cities
+      let keep = 0, cityVal = 0, thr = 0;
+      if (s.city && s.owner === n) {
+        thr = ctx.threatOf(s);
+        cityVal = aiCityValue(g, s, n, ctx) / (P.atk) * (s.city === 2 && s.capOf === n ? 2.5 : 1);
+        if (thr > 0) keep = Math.min(a.n, Math.ceil(thr * 1.2 / (mA * defBonus(s))));
+        if (s.city === 2 && s.capOf === n) keep = Math.max(keep, Math.min(a.n, L.soften ? 3 : 1));
+      }
+      const stayRisk = thr > 0 ? winP(thr, A * defBonus(s)) : 0;
+      const variants = [{ send: a.n, leave: thr > 0 || keep > 0 ? cityVal * L.defend * (1 - stayRisk) * (thr > 0 ? 1 : 0.15) : 0 }];
+      if (keep > 0 && a.n - keep >= 2) variants.push({ send: a.n - keep, leave: 0 });
+      const R = reach(g, s);
+      // best goal for this army
+      let G = null, gBase = 0;
+      for (const gl of ctx.goals) {
+        const tt = gl.field[s.i]; if (!isFinite(tt)) continue;
+        const dS = dist(s, T[gl.i]);
+        let sup = 0; for (const m of mineStr) if (m.t !== s && dist(m.t, T[gl.i]) <= dS + 2) sup += m.S * 0.5;
+        const pot = aiPotential(gl, A + sup, tt);
+        if (pot > gBase) { gBase = pot; G = gl; G.sup = sup; }
+      }
+      for (const V of variants) {
+        const send = V.send, Asend = send * mA;
+        // attacks
+        for (const [ti, tg] of R.targets) {
+          const Tt = T[ti], D = Tt.army;
+          const od = battleOdds(g, a, send, D, Tt, tg.amph);
+          let prize = D.n * 0.9 + (D.o >= 0 ? 2 : 0);
+          const threatensMe = D.o >= 0 && T.some(u => u.city && u.owner === n && dist(u, Tt) <= 3);
+          if (D.o >= 0 && D.o !== ctx.focus && !threatensMe && !Tt.city) prize *= 0.6;
+          if (Tt.city) prize += aiCityValue(g, Tt, n, ctx);
+          if (threatensMe) prize += 6 + D.n * 0.5;
+          if (G && G.i === ti) prize += G.v * 0.3;
+          let sc = od.p * prize - (1 - od.p) * send * 1.3 * caution;
+          if (od.p > 0 && ctx.danger[ti] > 0) sc -= od.p * winP(ctx.danger[ti], od.left * mA * defBonus(Tt)) * od.left * 0.8 * caution;
+          if (L.soften && od.p < 0.5) {
+            // several armies hitting one target in a row: strengths add up as a sum of squares
+            let ss = Asend * Asend, strongest = 0;
+            for (const m of mineStr) if (m.t !== s && !m.t.army.mv && dist(m.t, Tt) <= 2) { ss += m.S * m.S; strongest = Math.max(strongest, m.S); }
+            if (strongest > Asend && Math.sqrt(ss) > od.d * 1.25) sc = Math.max(sc, prize * 0.45 - send * 0.6 * caution);
+          }
+          if (tg.from !== s.i || send === a.n) sc -= V.leave;
+          sc *= P.atk * noise();
+          consider(sc, { kind: "attack", s, ti, send, goal: G && G.i, A: Asend });
+        }
+        // moves
+        const base = G ? aiPotential(G, A + G.sup, G.field[s.i]) : 0;
+        for (const [ei, e] of R.ends) {
+          const te = T[ei];
+          let mergeS = 0;
+          if (te.army) { if (te.army.mv && te.army.o === n && te.army.n + send > CAP) continue; mergeS = te.army.n * mult(te.army.m); }
+          const newA = Asend + mergeS;
+          let sc = 0;
+          if (G) {
+            const sup = Math.max(0, G.sup - mergeS * 0.5);
+            sc += (aiPotential(G, newA + sup, G.field[ei]) - base * (send / a.n)) * 1.4;
+            if (mergeS) sc -= aiPotential(G, mergeS, G.field[ei]) * 0.5;
+          }
+          if (te.city && te.owner !== n) sc += aiCityValue(g, te, n, ctx);
+          else if (te.t !== SEA && te.owner !== n) sc += 0.6;
+          if (te.city && te.owner === n && ctx.threatOf(te) > 0 && !te.army) sc += aiCityValue(g, te, n, ctx) * 0.4 / P.atk;
+          const dg = ctx.danger[ei];
+          if (dg > 0) {
+            const pl = winP(dg, newA * defBonus(te) * (te.t === SEA ? 0.9 : 1));
+            sc -= pl * (send + (te.army ? te.army.n : 0) * 0.5) * 1.2 * caution * (te.city && te.owner === n ? 0.5 : 1);
+          }
+          sc -= V.leave;
+          if (sc <= 0) continue;
+          sc *= noise();
+          consider(sc, { kind: "move", s, ei, send, goal: G && G.i, A: newA });
+        }
+      }
+    }
+    if (!best || best.sc < L.minScore) return false;
+    const r = best.kind === "attack" ? attack(g, best.s, best.ti, best.send) : moveArmy(g, best.s, best.ei, best.send);
+    if (!r.ok) { best.s.army && (best.s.army.mv = true); return true; }
+    if (best.goal != null && g._ai) g._ai.assigned.set(best.goal, (g._ai.assigned.get(best.goal) || 0) + best.A);
+    return true;
+  }
+
+  // One AI order (or the end of its turn). Returns "acted", "done" or "over".
+  function aiStep(g) {
+    if (g.over) return "over";
+    if (isHuman(g, g.current)) return "human";
+    if (!g.nations[g.current].alive) { advance(g); return "done"; }
+    let acted = false;
+    try { acted = aiAct(g, g.current); } catch (e) { if (typeof console !== "undefined") console.error(e); acted = false; }
+    if (!acted) { advance(g); return "done"; }
+    return g.over ? "over" : "acted";
+  }
+
+  /* ---------- save / load ---------- */
+  function serialize(g) {
+    return JSON.stringify({
+      v: 4, app: "cinder-crowns", savedAt: new Date().toISOString(), seed: g.seed, size: g.size, land: g.land, landPick: g.landPick, W: g.W, H: g.H, difficulty: g.difficulty, spectate: g.spectate,
+      turn: g.turn, current: g.current, orders: g.orders, over: g.over, winner: g.winner, maxTurns: g.maxTurns,
+      rules: g.rules, treaty: g.treaty, treatyUsed: g.treatyUsed, peaceAsk: g.peaceAsk, offers: g.offers || [], levels: g.levels || null,
+      nations: g.nations,
+      tiles: g.tiles.map(t => [t.t, t.city, t.port ? 1 : 0, t.owner, t.capOf, t.name, t.army ? [t.army.o, t.army.n, Math.round(t.army.m * 10) / 10, t.army.mv ? 1 : 0, t.army.base || 0] : 0])
+    });
+  }
+  function deserialize(str) {
+    const d = JSON.parse(str);
+    if (!d || (d.v !== 3 && d.v !== 4) || !Array.isArray(d.tiles) || d.tiles.length !== d.W * d.H) return null;
+    const tiles = [];
+    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) {
+      const i = r * d.W + c, s = d.tiles[i], p = worldPos(c, r);
+      const t = { i, c, r, x: p.x, y: p.y, t: s[0], city: s[1], port: !!s[2], owner: s[3], capOf: s[4], name: s[5], army: null, depth: 0, mass: -1, ocean: false, v: mulberry(d.seed + i)(), nb: [], nb6: [] };
+      t.cx = c - (r - (r & 1)) / 2;
+      if (s[6]) t.army = { o: s[6][0], n: s[6][1], m: s[6][2], mv: !!s[6][3], base: s[6][4] || undefined };
+      tiles.push(t);
+    }
+    for (const t of tiles) {
+      const D = (t.r & 1) ? DIRS_ODD : DIRS_EVEN;
+      for (const dd of D) {
+        const c = t.c + dd[0], r = t.r + dd[1];
+        const j = c >= 0 && c < d.W && r >= 0 && r < d.H ? r * d.W + c : -1;
+        t.nb6.push(j); if (j >= 0) t.nb.push(j);
+      }
+    }
+    const sc = components(tiles, t => t.t === SEA);
+    let oceanId = 0; sc.sizes.forEach((s, i) => { if (s > sc.sizes[oceanId]) oceanId = i; });
+    for (const t of tiles) if (t.t === SEA && sc.comp[t.i] === oceanId) t.ocean = true;
+    const q = []; for (const t of tiles) { if (t.t !== SEA) { t.depth = 0; q.push(t.i); } else t.depth = 99; }
+    for (let k = 0; k < q.length; k++) { const u = tiles[q[k]]; for (const j of u.nb) if (tiles[j].depth > u.depth + 1) { tiles[j].depth = u.depth + 1; q.push(j); } }
+    const nN = d.nations.length, grid = () => Array.from({ length: nN }, () => new Array(nN).fill(0));
+    for (const nat of d.nations) { if (!nat.grudge) nat.grudge = new Array(nN).fill(0); if (nat.focus == null) nat.focus = -1; if (nat.jit == null) nat.jit = 0.5; }
+    return {
+      seed: d.seed, size: d.size, land: d.land, landPick: d.landPick == null ? d.land : d.landPick, W: d.W, H: d.H, tiles, difficulty: d.difficulty, spectate: d.spectate, rng: Math.random,
+      rules: Object.assign({}, d.v === 3 ? { landMP: 2, seaMP: 5, orders: "grow", peace: false, speech: false } : DEFAULT_RULES, d.rules || {}),
+      treaty: d.treaty || grid(), treatyUsed: d.treatyUsed || grid(), peaceAsk: d.peaceAsk || grid(), offers: d.offers || [], levels: d.levels || undefined,
+      nations: d.nations, turn: d.turn, current: d.current, orders: d.orders, over: d.over, winner: d.winner, maxTurns: d.maxTurns, events: [], _ai: null
+    };
+  }
+
+  return {
+    SQ3, NATIONS, SIZES, LANDS, LEVELS, PERSONAS, MOVE_PRESETS, DEFAULT_RULES, PEACE_TURNS, TER, SEA, PLAIN, FOREST, HILL, MOUNT, LAND_MP, SEA_MP, CAP, AMPHIB, NEUTRAL,
+    atPeace, peaceLeft, canPropose, proposePeace, answerOffer, declareWar, giveSpeech, peaceWillingness,
+    create, genMap, reach, pathTo, moveArmy, attack, endTurn, aiStep, aiAct, startNationTurn, battleOdds, winP, mult, defBonus,
+    stats, ordersFor, production, supplyCap, relayTargets, relayArmy, relayCost, isHuman, dist, worldPos, sendCount, canSail, serialize, deserialize, score, mulberry, moraleBonus
+  };
+})();
+
+
+</script>
+<script>
+/* Cinder Crowns: UI, renderer and input. */
+(function () {
+  const H = HexCore, SQ3 = H.SQ3;
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d"), mini = $("mini"), mctx = mini.getContext("2d");
+  const board = $("board");
+  const COLORS = H.NATIONS.map(n => n.color);
+  const NEUTRAL_COL = "#626a78";
+  const KEY_SET = "cinder-crowns-settings-v3", KEY_SAVE = "cinder-crowns-save-v3";
+  const STARTS = [{ name: "Small", n: 8 }, { name: "Normal", n: 12 }, { name: "Large", n: 20 }, { name: "Huge", n: 35 }];
+  const SPEEDS = [{ name: "Slow", d: 560, step: 170 }, { name: "Normal", d: 280, step: 110 }, { name: "Fast", d: 110, step: 60 }, { name: "Instant", d: 0, step: 0 }];
+  const SIZE_HINTS = ["24 x 15 hexes. A quick skirmish.", "36 x 23 hexes. The classic war.", "52 x 32 hexes. Room for fleets and fronts.", "78 x 48 hexes. A sprawling world war: turn on Rail transfer."];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const CORN = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); CORN.push([Math.cos(a), Math.sin(a)]); }
+
+  let settings = { size: 1, land: 1, rivals: 3, difficulty: 1, start: 1, speed: 1, sound: true, move: 0, landMP: 1, seaMP: 2, orders: "fixed", peace: true, speech: true, supply: "capped", ordersN: 0, relay: false, relayCost: 2, autosave: true };
+  try { const s = JSON.parse(localStorage.getItem(KEY_SET) || "null"); if (s) settings = Object.assign(settings, s); } catch (e) {}
+  settings.land = clamp(settings.land | 0, 0, H.LANDS.length - 1);
+  function rulesFromSettings() {
+    const P = H.MOVE_PRESETS[settings.move];
+    const base = P ? { landMP: P.landMP, seaMP: P.seaMP, orders: P.orders } : { landMP: settings.landMP, seaMP: settings.seaMP, orders: settings.orders };
+    return Object.assign(base, { peace: !!settings.peace, speech: !!settings.speech, supply: settings.supply === "unlimited" ? "unlimited" : "capped", ordersN: clamp(settings.ordersN | 0, 0, 30), relay: !!settings.relay, relayCost: clamp(settings.relayCost | 0, 1, 6) });
+  }
+  function saveSettings() { try { localStorage.setItem(KEY_SET, JSON.stringify(settings)); } catch (e) {} }
+
+  let G = null, sel = null, R = null, RL = [], odds = new Map(), hover = null, mode = "all", busy = false, aiTimer = null;
+  let anims = [], logItems = [], dirty = true, dpr = 1, cw = 0, ch = 0;
+  const cam = { x: 0, y: 0, z: 30 };
+
+  /* ---------- colour helpers ---------- */
+  const rgbCache = new Map();
+  function rgb(hex) {
+    let v = rgbCache.get(hex);
+    if (!v) { const n = parseInt(hex.slice(1), 16); v = [n >> 16, (n >> 8) & 255, n & 255]; rgbCache.set(hex, v); }
+    return v;
+  }
+  const rgba = (hex, a) => { const c = rgb(hex); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  const shade = (hex, k) => { const c = rgb(hex); return "rgb(" + c.map(v => clamp(Math.round(v * k), 0, 255)).join(",") + ")"; };
+  const colOf = o => o >= 0 ? COLORS[o] : NEUTRAL_COL;
+  const nameOf = o => o === 0 && G && !G.spectate ? "You" : o >= 0 ? H.NATIONS[o].name : "Neutral";
+  const moraleCol = m => m >= 65 ? "#8fe39a" : m >= 40 ? "#f4d27a" : "#ff8a7a";
+
+  /* ---------- sound ---------- */
+  let AC = null;
+  function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+  function tone(f, dur, type, vol, f2, delay) {
+    if (!settings.sound) return;
+    const a = audio(); if (!a) return;
+    const t0 = a.currentTime + (delay || 0);
+    const o = a.createOscillator(), gn = a.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  const SFX = {
+    select: () => tone(700, 0.06, "triangle", 0.04),
+    move: () => { tone(260, 0.09, "triangle", 0.05); tone(330, 0.09, "triangle", 0.04, 0, 0.07); },
+    sail: () => tone(200, 0.35, "sine", 0.05, 300),
+    win: () => { tone(523, 0.1, "square", 0.03); tone(659, 0.1, "square", 0.03, 0, 0.09); tone(784, 0.18, "square", 0.03, 0, 0.18); },
+    lose: () => { tone(300, 0.25, "sawtooth", 0.035, 120); },
+    capture: () => { tone(523, 0.12, "triangle", 0.05); tone(784, 0.12, "triangle", 0.05, 0, 0.1); tone(1046, 0.25, "triangle", 0.05, 0, 0.2); },
+    fall: () => { tone(196, 0.5, "sawtooth", 0.05, 98); tone(147, 0.6, "sawtooth", 0.04, 73, 0.2); },
+    turn: () => { tone(440, 0.12, "sine", 0.05); tone(587, 0.18, "sine", 0.05, 0, 0.12); },
+    deny: () => tone(160, 0.12, "square", 0.03)
+  };
+
+  /* ---------- camera ---------- */
+  function worldSize(g) { return { w: SQ3 * (g.W + 0.5), h: 1.5 * (g.H - 1) + 2 }; }
+  function fitZoom(g, w, h) { const ws = worldSize(g); return Math.min(w / ws.w, h / ws.h); }
+  function clampCam() {
+    if (!G) return;
+    const fz = fitZoom(G, cw, ch);
+    cam.z = clamp(cam.z, Math.min(fz * 0.95, 12), 80);
+    const ws = worldSize(G), mw = ws.w * cam.z, mh = ws.h * cam.z;
+    const ox = -SQ3 / 2 * cam.z, oy = -1 * cam.z;
+    // keep the map on screen; if smaller than the view, centre it
+    if (mw <= cw) cam.x = (cw - mw) / 2 - ox; else cam.x = clamp(cam.x, cw - mw - ox - cw * 0.25, -ox + cw * 0.25);
+    if (mh <= ch) cam.y = (ch - mh) / 2 - oy; else cam.y = clamp(cam.y, ch - mh - oy - ch * 0.25, -oy + ch * 0.25);
+    dirty = true;
+  }
+  function centerOn(t, z) { if (z) cam.z = z; cam.x = cw / 2 - t.x * cam.z; cam.y = ch / 2 - t.y * cam.z; clampCam(); }
+  function fitAll() { const fz = fitZoom(G, cw, ch); cam.z = fz * 0.97; const ws = worldSize(G); cam.x = (cw - ws.w * cam.z) / 2 + SQ3 / 2 * cam.z; cam.y = (ch - ws.h * cam.z) / 2 + cam.z; clampCam(); }
+  function zoomAt(f, sx, sy) {
+    const wx = (sx - cam.x) / cam.z, wy = (sy - cam.y) / cam.z;
+    cam.z *= f; clampCam();
+    cam.x = sx - wx * cam.z; cam.y = sy - wy * cam.z; clampCam();
+  }
+  function defaultZoom() { return Math.max(fitZoom(G, cw, ch), clamp(Math.min(cw, ch) / 13, 20, 38)); }
+  function tileAt(sx, sy) {
+    if (!G) return null;
+    const wx = (sx - cam.x) / cam.z, wy = (sy - cam.y) / cam.z;
+    const q = SQ3 / 3 * wx - wy / 3, r = 2 / 3 * wy, s = -q - r;
+    let rx = Math.round(q), rz = Math.round(r), ry = Math.round(s);
+    const dx = Math.abs(rx - q), dz = Math.abs(rz - r), dy = Math.abs(ry - s);
+    if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
+    const row = rz, col = rx + (row - (row & 1)) / 2;
+    if (row < 0 || row >= G.H || col < 0 || col >= G.W) return null;
+    return G.tiles[row * G.W + col];
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const r = board.getBoundingClientRect();
+    cw = Math.max(50, r.width); ch = Math.max(50, r.height);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    if (G) {
+      const ws = worldSize(G), mw = clamp(Math.min(cw * 0.3, 190), 90, 190);
+      const mh = mw * ws.h / ws.w;
+      mini.style.width = mw + "px"; mini.style.height = mh + "px";
+      mini.width = Math.round(mw * dpr); mini.height = Math.round(mh * dpr);
+      mini.style.display = cw < 360 && ch < 360 ? "none" : "";
+      clampCam();
+    }
+    dirty = true;
+  }
+  new ResizeObserver(resize).observe(board);
+
+  /* ---------- renderer ---------- */
+  const SEA_COLS = ["#2f88b5", "#2a7aa9", "#246c9b", "#1f5f8d", "#1a5380"];
+  const LAND_COLS = [null, "#9db763", "#6d9a4b", "#b2a466", "#8c877d"];
+  function tileColor(t) {
+    if (t._col) return t._col;
+    const k = 0.94 + t.v * 0.12;
+    if (t.t === H.SEA) t._col = shade(t.ocean ? SEA_COLS[Math.min(4, t.depth - 1)] : "#3a93ba", 0.97 + t.v * 0.06);
+    else t._col = shade(LAND_COLS[t.t], k);
+    return t._col;
+  }
+  function hexPath(c, x, y, s) {
+    c.moveTo(x + CORN[0][0] * s, y + CORN[0][1] * s);
+    for (let i = 1; i < 6; i++) c.lineTo(x + CORN[i][0] * s, y + CORN[i][1] * s);
+    c.closePath();
+  }
+  function edge(c, x, y, s, d) {
+    const i1 = (6 - d) % 6, i2 = (i1 + 1) % 6;
+    c.moveTo(x + CORN[i1][0] * s, y + CORN[i1][1] * s); c.lineTo(x + CORN[i2][0] * s, y + CORN[i2][1] * s);
+  }
+  function drawTrees(c, x, y, z, v) {
+    const pts = [[-0.33, 0.12], [0.3, 0.1], [0, -0.26], [-0.02, 0.38]];
+    for (let k = 0; k < (v > 0.5 ? 4 : 3); k++) {
+      const px = x + pts[k][0] * z, py = y + pts[k][1] * z, s = z * 0.22;
+      c.fillStyle = "#3b6531"; c.beginPath(); c.moveTo(px, py - s * 1.25); c.lineTo(px + s * 0.8, py + s * 0.6); c.lineTo(px - s * 0.8, py + s * 0.6); c.closePath(); c.fill();
+      c.fillStyle = "#4f7d3d"; c.beginPath(); c.moveTo(px, py - s * 1.25); c.lineTo(px, py + s * 0.6); c.lineTo(px - s * 0.8, py + s * 0.6); c.closePath(); c.fill();
+    }
+  }
+  function drawHills(c, x, y, z) {
+    c.fillStyle = "#94864f";
+    c.beginPath(); c.ellipse(x - z * 0.22, y + z * 0.18, z * 0.36, z * 0.26, 0, Math.PI, 0); c.fill();
+    c.fillStyle = "#a59760";
+    c.beginPath(); c.ellipse(x + z * 0.22, y + z * 0.08, z * 0.32, z * 0.3, 0, Math.PI, 0); c.fill();
+    c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = Math.max(1, z * 0.04);
+    c.beginPath(); c.ellipse(x + z * 0.22, y + z * 0.08, z * 0.32, z * 0.3, 0, Math.PI * 1.15, Math.PI * 1.55); c.stroke();
+  }
+  function drawMount(c, x, y, z) {
+    const tri = (px, py, w, h, col, snow) => {
+      c.fillStyle = col; c.beginPath(); c.moveTo(px, py - h); c.lineTo(px + w, py); c.lineTo(px - w, py); c.closePath(); c.fill();
+      c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.moveTo(px, py - h); c.lineTo(px + w, py); c.lineTo(px + w * 0.15, py); c.closePath(); c.fill();
+      c.fillStyle = snow; c.beginPath(); c.moveTo(px, py - h); c.lineTo(px + w * 0.32, py - h * 0.66); c.lineTo(px, py - h * 0.74); c.lineTo(px - w * 0.32, py - h * 0.66); c.closePath(); c.fill();
+    };
+    tri(x + z * 0.3, y + z * 0.42, z * 0.36, z * 0.62, "#77726a", "#e9eef2");
+    tri(x - z * 0.12, y + z * 0.45, z * 0.5, z * 0.92, "#6a655d", "#f4f7f9");
+  }
+  function drawWaves(c, x, y, z, v, now) {
+    const ph = (now || 0) / 1400 + v * 6.28;
+    c.strokeStyle = "rgba(220,240,255," + (0.1 + 0.06 * Math.sin(ph)) + ")"; c.lineWidth = Math.max(1, z * 0.05);
+    const xx = x + (v - 0.5) * z * 0.6, yy = y + (v * 7 % 1 - 0.5) * z * 0.5, w = z * 0.22;
+    c.beginPath(); c.moveTo(xx - w, yy); c.quadraticCurveTo(xx - w / 2, yy - w * 0.6, xx, yy); c.quadraticCurveTo(xx + w / 2, yy + w * 0.6, xx + w, yy); c.stroke();
+  }
+  function drawTown(c, x, y, u, roof) {
+    const house = (hx, hy, w, h) => {
+      c.fillStyle = "#efe7d2"; c.fillRect(hx - w / 2, hy - h, w, h);
+      c.fillStyle = roof; c.beginPath(); c.moveTo(hx - w * 0.62, hy - h); c.lineTo(hx, hy - h - w * 0.62); c.lineTo(hx + w * 0.62, hy - h); c.closePath(); c.fill();
+      c.fillStyle = "#3a3226"; c.fillRect(hx - w * 0.12, hy - h * 0.45, w * 0.24, h * 0.45);
+    };
+    c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(x, y + u * 0.05, u * 0.95, u * 0.22, 0, 0, Math.PI * 2); c.fill();
+    house(x - u * 0.48, y, u * 0.5, u * 0.42);
+    house(x + u * 0.5, y, u * 0.46, u * 0.38);
+    house(x, y - u * 0.08, u * 0.58, u * 0.55);
+  }
+  function drawCastle(c, x, y, u, flag) {
+    c.fillStyle = "rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(x, y + u * 0.05, u * 1.05, u * 0.24, 0, 0, Math.PI * 2); c.fill();
+    const stone = "#ece4cf", dark = "#b9ae93";
+    c.fillStyle = stone;
+    c.fillRect(x - u * 0.85, y - u * 0.75, u * 0.42, u * 0.75);
+    c.fillRect(x + u * 0.43, y - u * 0.75, u * 0.42, u * 0.75);
+    c.fillRect(x - u * 0.45, y - u * 0.55, u * 0.9, u * 0.55);
+    c.fillRect(x - u * 0.28, y - u * 1.05, u * 0.56, u * 0.55);
+    c.fillStyle = dark;
+    for (const bx of [-0.85, -0.64, 0.43, 0.64]) c.fillRect(x + bx * u, y - u * 0.88, u * 0.21, u * 0.13);
+    for (const bx of [-0.28, -0.07, 0.14]) c.fillRect(x + bx * u, y - u * 1.18, u * 0.14, u * 0.13);
+    c.fillStyle = "#3a3226"; c.beginPath(); c.arc(x, y - u * 0.18, u * 0.16, Math.PI, 0); c.lineTo(x + u * 0.16, y); c.lineTo(x - u * 0.16, y); c.fill();
+    c.strokeStyle = "#3a3226"; c.lineWidth = Math.max(1, u * 0.07);
+    c.beginPath(); c.moveTo(x, y - u * 1.18); c.lineTo(x, y - u * 1.75); c.stroke();
+    c.fillStyle = flag; c.beginPath(); c.moveTo(x, y - u * 1.75); c.lineTo(x + u * 0.62, y - u * 1.6); c.lineTo(x, y - u * 1.42); c.closePath(); c.fill();
+  }
+  function drawAnchor(c, x, y, u) {
+    c.fillStyle = "#123a5c"; c.strokeStyle = "#cfe8ff"; c.lineWidth = Math.max(1, u * 0.12);
+    c.beginPath(); c.arc(x, y, u, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.strokeStyle = "#f2f7fb"; c.lineWidth = Math.max(1, u * 0.16); c.lineCap = "round";
+    c.beginPath(); c.moveTo(x, y - u * 0.55); c.lineTo(x, y + u * 0.55); c.moveTo(x - u * 0.35, y - u * 0.25); c.lineTo(x + u * 0.35, y - u * 0.25); c.stroke();
+    c.beginPath(); c.arc(x, y + u * 0.05, u * 0.5, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
+    c.beginPath(); c.arc(x, y - u * 0.62, u * 0.14, 0, Math.PI * 2); c.stroke();
+  }
+  function drawBoat(c, x, y, z, col) {
+    c.fillStyle = "#5a3b22";
+    c.beginPath(); c.moveTo(x - z * 0.62, y + z * 0.12); c.lineTo(x + z * 0.62, y + z * 0.12); c.lineTo(x + z * 0.42, y + z * 0.4); c.lineTo(x - z * 0.42, y + z * 0.4); c.closePath(); c.fill();
+    c.fillStyle = "#7a5332"; c.fillRect(x - z * 0.55, y + z * 0.12, z * 1.1, z * 0.07);
+    c.strokeStyle = "#3b2716"; c.lineWidth = Math.max(1, z * 0.05);
+    c.beginPath(); c.moveTo(x + z * 0.1, y + z * 0.12); c.lineTo(x + z * 0.1, y - z * 0.62); c.stroke();
+    c.fillStyle = "#f3eee0"; c.beginPath(); c.moveTo(x + z * 0.13, y - z * 0.6); c.quadraticCurveTo(x + z * 0.62, y - z * 0.25, x + z * 0.13, y + z * 0.04); c.closePath(); c.fill();
+    c.fillStyle = col; c.beginPath(); c.moveTo(x + z * 0.1, y - z * 0.62); c.lineTo(x + z * 0.38, y - z * 0.55); c.lineTo(x + z * 0.1, y - z * 0.48); c.closePath(); c.fill();
+  }
+  function drawArmy(c, x, y, z, a, opts) {
+    const col = colOf(a.o), rr = z * 0.4;
+    if (opts.sea) drawBoat(c, x - z * 0.05, y + z * 0.12, z * 0.95, col);
+    const ty = opts.sea ? y - z * 0.08 : y;
+    const tx = opts.sea ? x - z * 0.25 : x;
+    c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(tx, ty + rr * 0.9, rr * 0.9, rr * 0.3, 0, 0, Math.PI * 2); c.fill();
+    // shield-shaped token
+    c.beginPath();
+    c.moveTo(tx - rr, ty - rr * 0.85); c.lineTo(tx + rr, ty - rr * 0.85); c.lineTo(tx + rr, ty + rr * 0.1);
+    c.quadraticCurveTo(tx + rr * 0.9, ty + rr * 0.85, tx, ty + rr * 1.12);
+    c.quadraticCurveTo(tx - rr * 0.9, ty + rr * 0.85, tx - rr, ty + rr * 0.1); c.closePath();
+    const gr = c.createLinearGradient(tx, ty - rr, tx, ty + rr);
+    gr.addColorStop(0, shade(col, 1.15)); gr.addColorStop(1, shade(col, 0.85));
+    c.fillStyle = gr; c.fill();
+    c.lineWidth = Math.max(1.6, z * 0.09); c.strokeStyle = opts.ready ? "#ffffff" : "rgba(5,8,12,.95)"; c.stroke();
+    // morale bar under the shield
+    if (z >= 14) {
+      const bw = rr * 1.7, bh = Math.max(2, z * 0.09), by = ty + rr * 1.22;
+      c.fillStyle = "rgba(0,0,0,.6)"; c.fillRect(tx - bw / 2 - 1, by - 1, bw + 2, bh + 2);
+      c.fillStyle = moraleCol(a.m); c.fillRect(tx - bw / 2, by, bw * clamp(a.m, 0, 100) / 100, bh);
+    }
+    const txt = String(a.n), fs = Math.round(z * (txt.length > 2 ? 0.42 : 0.52));
+    c.font = "800 " + fs + "px 'Big Shoulders Display','Arial Narrow',Impact,sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    const darkText = a.o === 0 || a.o === 2 || a.o === 3;
+    if (a.o >= 0 && !darkText) { c.lineWidth = Math.max(2, z * 0.08); c.strokeStyle = "rgba(0,0,0,.65)"; c.strokeText(txt, tx, ty + rr * 0.08); }
+    c.fillStyle = a.o < 0 ? "#f2f4f7" : darkText ? "#10151c" : "#ffffff";
+    c.fillText(txt, tx, ty + rr * 0.08);
+    if (opts.dim) { c.fillStyle = "rgba(8,12,18,.45)"; c.beginPath(); c.arc(tx, ty + rr * 0.1, rr * 1.05, 0, Math.PI * 2); c.fill(); }
+  }
+
+  function render(c, pr, w, h, g, cm, now, ov) {
+    c.setTransform(pr, 0, 0, pr, 0, 0);
+    c.fillStyle = "#153f62"; c.fillRect(0, 0, w, h);
+    if (!g) return;
+    const z = cm.z, T = g.tiles;
+    const wx0 = -cm.x / z, wy0 = -cm.y / z, wx1 = (w - cm.x) / z, wy1 = (h - cm.y) / z;
+    const r0 = Math.max(0, Math.floor(wy0 / 1.5) - 1), r1 = Math.min(g.H - 1, Math.ceil(wy1 / 1.5) + 1);
+    const c0 = Math.max(0, Math.floor(wx0 / SQ3) - 1), c1 = Math.min(g.W - 1, Math.ceil(wx1 / SQ3) + 1);
+    const vis = [];
+    for (let r = r0; r <= r1; r++) for (let q = c0; q <= c1; q++) vis.push(T[r * g.W + q]);
+    const P = t => [cm.x + t.x * z, cm.y + t.y * z];
+    const S = z * 1.01;
+    // terrain
+    for (const t of vis) {
+      const [x, y] = P(t);
+      c.beginPath(); hexPath(c, x, y, S); c.fillStyle = tileColor(t); c.fill();
+    }
+    // subtle grid
+    if (z >= 16) {
+      c.beginPath();
+      for (const t of vis) if (t.t !== H.SEA) { const [x, y] = P(t); hexPath(c, x, y, z * 0.995); }
+      c.strokeStyle = "rgba(0,0,0,.10)"; c.lineWidth = 1; c.stroke();
+    }
+    // decorations
+    if (z >= 11) {
+      for (const t of vis) {
+        const [x, y] = P(t);
+        if (t.t === H.SEA) { if (t.depth >= 2 && t.v < 0.45 && z >= 16) drawWaves(c, x, y, z, t.v, now); continue; }
+        if (t.city) continue;
+        if (t.t === H.FOREST) drawTrees(c, x, y, z, t.v);
+        else if (t.t === H.HILL) drawHills(c, x, y, z);
+        else if (t.t === H.MOUNT) drawMount(c, x, y, z);
+      }
+    }
+    // coastlines: sand on the land side, surf on the sea side
+    c.lineCap = "round";
+    c.beginPath();
+    const surf = new Path2D();
+    for (const t of vis) {
+      if (t.t === H.SEA) continue;
+      const [x, y] = P(t);
+      for (let d = 0; d < 6; d++) {
+        const j = t.nb6[d];
+        if (j >= 0 && T[j].t !== H.SEA) continue;
+        edge(c, x, y, z * 0.9, d);
+        edge(surf, x, y, z * 1.06, d);
+      }
+    }
+    c.strokeStyle = "#dccb8e"; c.lineWidth = Math.max(1.5, z * 0.16); c.stroke();
+    c.strokeStyle = "rgba(235,248,255,.55)"; c.lineWidth = Math.max(1, z * 0.07); c.stroke(surf);
+    // territory tint and borders
+    const byOwner = new Map();
+    for (const t of vis) if (t.t !== H.SEA && t.owner >= 0) { let l = byOwner.get(t.owner); if (!l) byOwner.set(t.owner, l = []); l.push(t); }
+    for (const [o, list] of byOwner) {
+      c.beginPath(); for (const t of list) { const [x, y] = P(t); hexPath(c, x, y, S); }
+      c.fillStyle = rgba(COLORS[o], 0.5); c.fill();
+    }
+    // bold borders: a dark under-stroke, then the realm colour, so fronts read at a glance
+    for (const [o, list] of byOwner) {
+      c.beginPath();
+      for (const t of list) {
+        const [x, y] = P(t);
+        for (let d = 0; d < 6; d++) {
+          const j = t.nb6[d];
+          if (j < 0) continue;
+          const u = T[j];
+          if (u.owner === o && u.t !== H.SEA) continue;
+          edge(c, x, y, z * 0.88, d);
+        }
+      }
+      c.strokeStyle = "rgba(0,0,0,.55)"; c.lineWidth = Math.max(2.5, z * 0.2); c.stroke();
+      c.strokeStyle = COLORS[o]; c.lineWidth = Math.max(1.6, z * 0.12); c.stroke();
+    }
+    // reach highlights
+    if (ov && ov.R) {
+      c.beginPath();
+      for (const [i] of ov.R.ends) { const t = T[i]; if (t.t === H.SEA) continue; const [x, y] = P(t); hexPath(c, x, y, z * 0.86); }
+      c.fillStyle = "rgba(255,255,255,.3)"; c.fill();
+      c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = Math.max(1, z * 0.05); c.stroke();
+      c.beginPath();
+      for (const [i] of ov.R.ends) { const t = T[i]; if (t.t !== H.SEA) continue; const [x, y] = P(t); hexPath(c, x, y, z * 0.86); }
+      c.fillStyle = "rgba(170,230,255,.24)"; c.fill();
+      c.setLineDash([z * 0.18, z * 0.14]); c.strokeStyle = "rgba(220,245,255,.7)"; c.lineWidth = Math.max(1, z * 0.05); c.stroke(); c.setLineDash([]);
+    }
+    // rail transfer destinations
+    if (ov && ov.sel && ov.RL && ov.RL.length) {
+      const pl = 0.6 + 0.4 * Math.sin(now / 260), cost = H.relayCost(g);
+      for (const i of ov.RL) {
+        const t = T[i], [x, y] = P(t);
+        c.beginPath(); hexPath(c, x, y, z * 0.9);
+        c.fillStyle = "rgba(160,110,255," + (0.18 + 0.14 * pl) + ")"; c.fill();
+        c.setLineDash([z * 0.2, z * 0.12]); c.strokeStyle = "rgba(196,160,255,.95)"; c.lineWidth = Math.max(2, z * 0.1); c.stroke(); c.setLineDash([]);
+        const txt = "\u21c4 \u2212" + cost;
+        c.font = "700 " + Math.max(10, Math.round(z * 0.36)) + "px 'IBM Plex Sans',sans-serif";
+        const tw = c.measureText(txt).width + 10, hh = Math.max(14, z * 0.46), yy = y + z * 0.82;
+        c.fillStyle = "rgba(8,12,18,.92)"; c.beginPath(); if (c.roundRect) c.roundRect(x - tw / 2, yy - hh / 2, tw, hh, hh / 2); else c.rect(x - tw / 2, yy - hh / 2, tw, hh); c.fill();
+        c.fillStyle = "#cdb4ff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, x, yy + 0.5);
+      }
+    }
+    // cities
+    for (const t of vis) {
+      if (!t.city) continue;
+      const [x, y] = P(t);
+      const u = z * (t.city === 2 ? 0.4 : 0.36), cy = y + (t.army ? -z * 0.2 : z * 0.22);
+      const roof = t.owner >= 0 ? shade(COLORS[t.owner], 0.85) : "#7d8592";
+      if (t.owner >= 0) {
+        // owned cities get a solid banner disc in the realm colour
+        c.beginPath(); c.arc(x, cy - u * 0.3, u * 1.35, 0, Math.PI * 2);
+        c.fillStyle = rgba(COLORS[t.owner], 0.85); c.fill();
+        c.lineWidth = Math.max(1.5, z * 0.07); c.strokeStyle = "rgba(0,0,0,.6)"; c.stroke();
+      }
+      if (t.city === 2) drawCastle(c, x, cy, u, t.owner >= 0 ? COLORS[t.owner] : "#cfd5de"); else drawTown(c, x, cy, u, roof);
+      if (t.port) drawAnchor(c, x + z * 0.52, y - z * 0.42, z * 0.17);
+    }
+    // path preview
+    if (ov && ov.path && ov.path.length > 1) {
+      c.beginPath();
+      ov.path.forEach((i, k) => { const [x, y] = P(T[i]); if (k) c.lineTo(x, y); else c.moveTo(x, y); });
+      c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = Math.max(2, z * 0.09); c.setLineDash([z * 0.2, z * 0.14]); c.stroke(); c.setLineDash([]);
+    }
+    // armies
+    const hidden = ov && ov.hidden;
+    const human = ov && ov.humanTurn;
+    for (const t of vis) {
+      if (!t.army || (hidden && hidden.has(t.i))) continue;
+      const [x, y] = P(t);
+      const a = t.army, mine = human && a.o === 0;
+      const ready = mine && !a.mv && g.orders > 0;
+      if (ready && (!ov.sel || ov.sel !== t)) {
+        c.beginPath(); hexPath(c, x, y, z * 0.9);
+        c.strokeStyle = "rgba(255,255,255," + (0.35 + 0.3 * Math.sin(now / 320)) + ")"; c.lineWidth = Math.max(1.5, z * 0.07); c.stroke();
+      }
+      drawArmy(c, x, y + (t.city ? z * 0.18 : 0), z, a, { sea: t.t === H.SEA, ready, dim: mine && a.mv });
+    }
+    // selection and targets
+    if (ov && ov.sel) {
+      const pulse = 0.55 + 0.45 * Math.sin(now / 200);
+      for (const [i, tg] of ov.R.targets) {
+        const t = T[i], [x, y] = P(t);
+        c.beginPath(); hexPath(c, x, y, z * 0.9);
+        c.strokeStyle = "rgba(255,90,70," + (0.55 + 0.45 * pulse) + ")"; c.lineWidth = Math.max(2, z * 0.11); c.stroke();
+        const p = ov.odds.get(i);
+        if (p != null) {
+          const txt = Math.round(p * 100) + "%" + (tg.amph ? " ⚓" : "");
+          c.font = "700 " + Math.max(10, Math.round(z * 0.36)) + "px 'IBM Plex Sans',sans-serif";
+          const tw = c.measureText(txt).width + 10, hh = Math.max(14, z * 0.46), yy = y - z * 0.78;
+          c.fillStyle = "rgba(8,12,18,.92)"; c.beginPath(); if (c.roundRect) c.roundRect(x - tw / 2, yy - hh / 2, tw, hh, hh / 2); else c.rect(x - tw / 2, yy - hh / 2, tw, hh); c.fill();
+          c.fillStyle = p >= 0.7 ? "#9ee6a9" : p >= 0.4 ? "#f4d27a" : "#ff9c8e"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText(txt, x, yy + 0.5);
+        }
+      }
+      const [x, y] = P(ov.sel);
+      c.beginPath(); hexPath(c, x, y, z * 0.93);
+      c.lineWidth = Math.max(2.5, z * 0.1); c.strokeStyle = "#fff"; c.shadowColor = "#fff"; c.shadowBlur = 12; c.stroke(); c.shadowBlur = 0;
+    } else if (ov && ov.hover) {
+      const [x, y] = P(ov.hover); c.beginPath(); hexPath(c, x, y, z * 0.93); c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255,.5)"; c.stroke();
+    }
+    // city names
+    if (z >= 30) {
+      c.font = "600 " + Math.round(clamp(z * 0.27, 10, 13)) + "px 'IBM Plex Sans',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.lineWidth = 3; c.strokeStyle = "rgba(6,10,16,.85)"; c.fillStyle = "#f4f1e8";
+      for (const t of vis) {
+        if (!t.city || !t.name) continue;
+        const [x, y] = P(t), yy = y + z * (t.army ? 0.98 : 0.78);
+        c.strokeText(t.name, x, yy); c.fillText(t.name, x, yy);
+      }
+    }
+    // animations
+    if (ov && ov.anims) {
+      for (const an of ov.anims) {
+        const k = (now - an.t0) / an.dur;
+        if (k < 0 || k > 1) continue;
+        if (an.kind === "march") {
+          const n = an.path.length - 1, f = k * n, s = Math.min(n - 1, Math.floor(f)), e = f - s;
+          const A = T[an.path[s]], B = T[an.path[s + 1]];
+          const x = cm.x + (A.x + (B.x - A.x) * e) * z, y = cm.y + (A.y + (B.y - A.y) * e) * z;
+          const atSea = (e < 0.5 ? A : B).t === H.SEA;
+          drawArmy(c, x, y, z, { o: an.o, n: an.n, m: an.m }, { sea: atSea });
+        } else if (an.kind === "boom") {
+          const [x, y] = P(T[an.at]);
+          c.globalAlpha = 1 - k;
+          c.beginPath(); hexPath(c, x, y, z * (0.9 + k * 0.9)); c.lineWidth = Math.max(2, z * 0.14 * (1 - k)); c.strokeStyle = an.color; c.stroke();
+          c.strokeStyle = "#fff4c2"; c.lineWidth = Math.max(1.5, z * 0.07);
+          c.beginPath();
+          for (let s = 0; s < 8; s++) { const ang = s * Math.PI / 4 + an.seed, r1 = z * (0.2 + k * 0.6), r2 = z * (0.35 + k * 0.95); c.moveTo(x + Math.cos(ang) * r1, y + Math.sin(ang) * r1); c.lineTo(x + Math.cos(ang) * r2, y + Math.sin(ang) * r2); }
+          c.stroke();
+          c.globalAlpha = 1;
+        } else if (an.kind === "ring") {
+          const [x, y] = P(T[an.at]);
+          c.globalAlpha = (1 - k) * 0.9; c.beginPath(); c.arc(x, y, z * (0.4 + k * 1.6), 0, Math.PI * 2);
+          c.lineWidth = Math.max(2, z * 0.16 * (1 - k)); c.strokeStyle = an.color; c.stroke(); c.globalAlpha = 1;
+        } else if (an.kind === "float") {
+          const [x, y] = P(T[an.at]);
+          c.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25;
+          c.font = "800 " + Math.round(clamp(z * 0.5, 13, 24)) + "px 'Big Shoulders Display','Arial Narrow',Impact,sans-serif";
+          c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 4; c.strokeStyle = "rgba(6,10,16,.9)";
+          const yy = y - z * (0.6 + k * 0.9);
+          c.strokeText(an.text, x, yy); c.fillStyle = an.color; c.fillText(an.text, x, yy);
+          c.globalAlpha = 1;
+        }
+      }
+    }
+  }
+
+  function drawMini() {
+    if (!G || mini.style.display === "none") return;
+    const w = mini.width, h = mini.height, ws = worldSize(G), k = w / ws.w;
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.fillStyle = "#123a5c"; mctx.fillRect(0, 0, w, h);
+    const cwid = SQ3 * k + 0.6, chei = 1.5 * k + 0.6;
+    for (const t of G.tiles) {
+      if (t.t === H.SEA) continue;
+      const x = (t.x + SQ3 / 2) * k - cwid / 2, y = (t.y + 1) * k - chei / 2;
+      mctx.fillStyle = t.owner >= 0 ? COLORS[t.owner] : t.t === H.MOUNT ? "#7d786f" : "#6f8850";
+      mctx.fillRect(x, y, cwid, chei);
+    }
+    for (const t of G.tiles) {
+      if (!t.city) continue;
+      const x = (t.x + SQ3 / 2) * k, y = (t.y + 1) * k, s = Math.max(2, k * (t.city === 2 ? 1.6 : 1.1));
+      mctx.fillStyle = t.city === 2 ? "#ffffff" : "#1b232e"; mctx.fillRect(x - s / 2, y - s / 2, s, s);
+    }
+    // viewport
+    const vx = (-cam.x / cam.z + SQ3 / 2) * k, vy = (-cam.y / cam.z + 1) * k, vw = cw / cam.z * k, vh = ch / cam.z * k;
+    mctx.strokeStyle = "#ffffff"; mctx.lineWidth = Math.max(1, dpr); mctx.strokeRect(vx, vy, vw, vh);
+  }
+
+  /* ---------- HUD ---------- */
+  let hudKey = "";
+  function hud(force) {
+    if (!G) return;
+    const st = G.nations.map(n => H.stats(G, n.id));
+    const key = JSON.stringify([st, G.current, G.turn, G.orders, G.nations.map(n => Math.round(n.morale) + (n.alive ? "a" : "d") + n.focus + (n.speech ? "s" : "")), G.treaty, G.peaceAsk, busy, mode, sel && sel.i, G.over]);
+    if (key === hudKey && !force) return;
+    hudKey = key;
+    $("turnTxt").textContent = "Turn " + G.turn;
+    const humanTurn = H.isHuman(G, G.current) && !busy && !G.over;
+    if (humanTurn) {
+      const total = H.ordersFor(G, 0, st[0]);
+      let dots = ""; for (let i = 0; i < total; i++) dots += '<i class="' + (i < G.orders ? "" : "used") + '"></i>';
+      $("ordersTxt").innerHTML = (total <= 10 ? dots : "") + "<b>" + G.orders + "</b><small class=\"ol\">orders</small>";
+      $("ordersTxt").title = G.orders + " orders left this turn";
+    } else $("ordersTxt").innerHTML = "";
+    const me = !G.spectate;
+    $("realms").innerHTML = G.nations.map((n, i) => {
+      const s = st[i], m = Math.round(n.morale), cap = H.supplyCap(G, i, s), col = COLORS[i];
+      const you = i === 0 && me;
+      let rel = "", acts = "";
+      if (n.alive && !you) {
+        const left = me ? H.peaceLeft(G, 0, i) : 0;
+        if (left) rel = '<div class="tag peace"><b>At peace</b> with you · ' + left + ' turns left</div>';
+        else if (n.focus >= 0 && G.nations[n.focus] && G.nations[n.focus].alive) rel = '<div class="tag">Targeting <b style="color:' + COLORS[n.focus] + '">' + (n.focus === 0 && me ? "You" : G.nations[n.focus].name) + "</b></div>";
+        if (me && humanTurn && G.rules.peace) {
+          if (left) acts = '<button type="button" data-war="' + i + '">Declare war</button>';
+          else { const why = H.canPropose(G, 0, i); if (!why) acts = '<button type="button" data-peace="' + i + '">Offer peace</button>'; else if (why === "wait") acts = '<span class="tag">Refused · ask again in ' + (G.peaceAsk[0][i] - G.turn) + '</span>'; }
+        }
+      }
+      return '<div class="realm' + (G.current === i && !G.over ? " active" : "") + (n.alive ? "" : " dead") + '" style="--c:' + col + '">' +
+        '<div class="nm"><span class="sw"></span><span>' + (you ? "You" : n.name) + '</span> <small>' + (you ? n.name : H.PERSONAS[n.persona].name) + '</small></div>' +
+        '<div class="st">' + (n.alive ? s.cities + (s.cities === 1 ? " city · " : " cities · ") + s.land + " land<br>" + s.troops + (cap === Infinity ? "" : "/" + cap) + " troops · morale " + m : "Fallen" + (n.killedBy >= 0 ? " to " + G.nations[n.killedBy].name : "")) + '</div>' +
+        rel + (acts ? '<div class="acts">' + acts + "</div>" : "") +
+        '<div class="mb"><i style="width:' + m + '%"></i></div></div>';
+    }).join("");
+    $("btnSpeech").hidden = !(G.rules.speech && me && G.nations[0].alive);
+    $("btnSpeech").disabled = !humanTurn || G.nations[0].speech;
+    $("btnSpeech").textContent = G.nations[0].speech ? "Rallied" : "Rally";
+    $("btnEnd").disabled = !humanTurn;
+    $("btnNext").disabled = !humanTurn;
+    $("sizeLbl").textContent = SIZE_LABEL(mode, sel && sel.army);
+    updateInfo();
+  }
+  function infoFor(t) {
+    if (!t) return '<span>Tap one of your armies (white outline), then a highlighted hex. Drag to pan, pinch or scroll to zoom.</span>';
+    const parts = [];
+    const ter = H.TER[t.t].name;
+    let head = t.city ? "<b>" + t.name + "</b> " + (t.city === 2 ? (t.capOf >= 0 ? "capital of " + H.NATIONS[t.capOf].name : "great city") : "town") + (t.port ? " · port" : "") : "<b>" + ter + "</b>";
+    parts.push(head);
+    if (t.t !== H.SEA) parts.push(nameOf(t.owner) === "Neutral" ? "unclaimed" : (t.owner === 0 && !G.spectate ? "yours" : nameOf(t.owner)));
+    const db = H.defBonus(t);
+    if (t.t !== H.SEA && db > 1.001) parts.push("defense +" + Math.round((db - 1) * 100) + "%");
+    let tok = "";
+    if (t.army) {
+      const a = t.army, sp = Math.round((H.mult(a.m) - 1) * 100);
+      tok = '<span class="tok" style="background:' + colOf(a.o) + '">' + a.n + "</span>";
+      parts.push("morale <span class='mor'><i style='width:" + Math.round(a.m) + "%;background:" + moraleCol(a.m) + "'></i></span><b>" + Math.round(a.m) + "</b> (" + (sp >= 0 ? "+" : "") + sp + "% strength)");
+      if (a.o === 0 && G.current === 0 && !G.spectate) { const r = G.rules; parts.push(a.mv ? "has acted" : (H.canSail(G, t, 0) ? (t.t === H.SEA ? "at sea: sail " + r.seaMP + ", land on any coast" : "in port: march " + r.landMP + " or sail " + r.seaMP) : "march " + r.landMP + (r.landMP > 1 ? " (forest/hills cost 2)" : " hex"))); }
+    }
+    return tok + "<span>" + parts.join(" · ") + "</span>";
+  }
+  let lastInfo = "";
+  function updateInfo() {
+    const html = infoFor(sel || hover);
+    if (html !== lastInfo) { $("info").innerHTML = html; lastInfo = html; }
+  }
+  let toastTimer = 0;
+  function toast(html, ms) {
+    const el = $("toast"); el.innerHTML = html; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), ms || 2600);
+  }
+  function addLog(n, text) {
+    logItems.unshift({ n, text }); logItems = logItems.slice(0, 40);
+    $("log").innerHTML = logItems.map(l => '<li><s style="background:' + colOf(l.n) + '"></s><span>' + l.text + "</span></li>").join("");
+  }
+  function banner(n) {
+    const b = $("banner");
+    if (n == null) { b.hidden = true; return; }
+    b.hidden = false;
+    b.innerHTML = '<s style="background:' + COLORS[n] + '"></s><span>' + G.nations[n].name + ' is moving<span class="dots"></span></span>';
+  }
+
+  /* ---------- events -> animations, log, sound ---------- */
+  let animCursor = 0;
+  function consumeEvents(now, quiet) {
+    const evs = G.events.splice(0);
+    const sp = SPEEDS[settings.speed], humanAct = H.isHuman(G, G.current) || quiet === "human";
+    const stepMs = humanAct ? 110 : sp.step;
+    let t = Math.max(now, animCursor);
+    for (const e of evs) {
+      if (e.type === "move") {
+        const dur = e.relay ? (stepMs ? 520 : 0) : stepMs * Math.max(1, e.path.length - 1);
+        if (dur > 0) {
+          const dest = e.path[e.path.length - 1], a = G.tiles[dest].army;
+          anims.push({ kind: "march", path: e.path, o: e.n, n: e.count, m: a ? a.m : 50, t0: t, dur, hide: dest });
+          t += dur;
+        }
+        if (humanAct || settings.speed < 3) (e.sea ? SFX.sail : SFX.move)();
+      } else if (e.type === "battle") {
+        const dur = stepMs ? 650 : 0;
+        if (dur) {
+          anims.push({ kind: "boom", at: e.at, t0: t, dur, color: colOf(e.n), seed: Math.random() * 6, hide: e.at, hideUntil: true });
+          anims.push({ kind: "float", at: e.at, t0: t + 150, dur: 1100, text: e.win ? "Victory" : "Repelled", color: e.win ? "#9ee6a9" : "#ff9c8e" });
+          t += Math.round(dur * 0.6);
+        }
+        const nat = G.nations[e.n]; if (nat) { if (e.win) nat.bw = (nat.bw || 0) + 1; else nat.bl = (nat.bl || 0) + 1; }
+        const what = e.city ? (e.city === 2 ? "the capital " : "") + e.name : (e.def >= 0 ? nameOf(e.def) + "'s army" : "neutrals");
+        if (e.win) addLog(e.n, "<b>" + nameOf(e.n) + "</b> " + (e.amph ? "stormed ashore and " : "") + "beat " + e.defN + " " + (e.def >= 0 ? "of " + nameOf(e.def) + "'s troops" : "neutral troops") + (e.city ? " at " + e.name : "") + " with " + e.att + ".");
+        else addLog(e.n, "<b>" + nameOf(e.n) + "</b> lost " + e.att + " troops attacking " + what + ".");
+        if (e.n === 0 || e.def === 0) (e.n === 0 ? (e.win ? SFX.win : SFX.lose) : (e.win ? SFX.lose : SFX.win))();
+      } else if (e.type === "capture") {
+        if (stepMs) anims.push({ kind: "ring", at: e.at, t0: t, dur: 900, color: colOf(e.n) });
+        const nat = G.nations[e.n]; if (nat) nat.ct = (nat.ct || 0) + 1;
+        addLog(e.n, "<b>" + nameOf(e.n) + "</b> took " + (e.city === 2 ? "the city of " : "") + e.name + (e.port ? " (port)" : "") + (e.prev >= 0 ? " from " + nameOf(e.prev) : "") + ".");
+        if (e.n === 0) SFX.capture(); else if (e.prev === 0) { SFX.deny(); toast("<em>" + nameOf(e.n) + "</em> took " + e.name + " from you!"); }
+      } else if (e.type === "fall") {
+        addLog(e.n, "<b>" + G.nations[e.n].name + "</b> has fallen to <b>" + nameOf(e.by) + "</b>. " + e.cities + " cities change hands.");
+        toast("<em>" + G.nations[e.n].name + "</em> has fallen to " + nameOf(e.by) + "!", 3600);
+        SFX.fall();
+      } else if (e.type === "peace") {
+        addLog(e.a, "<b>" + nameOf(e.a) + "</b> and <b>" + nameOf(e.b) + "</b> signed a peace treaty until turn " + e.until + ".");
+        if (e.a === 0 || e.b === 0) toast("Peace with <em>" + nameOf(e.a === 0 ? e.b : e.a) + "</em> until turn " + e.until + ".");
+      } else if (e.type === "refuse") {
+        addLog(e.b, "<b>" + nameOf(e.b) + "</b> refused peace with " + nameOf(e.a) + ".");
+        if (e.a === 0) { toast("<em>" + nameOf(e.b) + "</em> refuses peace. Try again in 5 turns."); SFX.deny(); }
+      } else if (e.type === "war") {
+        addLog(e.a, "<b>" + nameOf(e.a) + "</b> broke the treaty and declared war on <b>" + nameOf(e.b) + "</b>!");
+      } else if (e.type === "speech") {
+        addLog(e.n, "<b>" + nameOf(e.n) + "</b> gave a rousing speech. Every army's morale soars!");
+        if (stepMs) for (const tl of G.tiles) if (tl.army && tl.army.o === e.n && Math.abs(tl.x * cam.z + cam.x - cw / 2) < cw && Math.abs(tl.y * cam.z + cam.y - ch / 2) < ch) anims.push({ kind: "float", at: tl.i, t0: t, dur: 1300, text: "+22", color: "#9ee6a9" });
+        if (e.n === 0) { SFX.capture(); toast("Your armies roar! <em>+22 morale</em> everywhere."); }
+        else toast("<em>" + nameOf(e.n) + "</em> rallied its armies with a speech.");
+      } else if (e.type === "end") {
+        setTimeout(() => showEnd(e), Math.max(300, t - now + 400));
+      }
+    }
+    animCursor = t;
+    dirty = true;
+    return t;
+  }
+
+  /* ---------- turn flow ---------- */
+  function startGame(opts) {
+    clearTimeout(aiTimer);
+    G = opts && opts.loaded ? opts.loaded : (opts && opts.fresh) || H.create({ size: settings.size, land: settings.land, rivals: settings.rivals, difficulty: settings.difficulty, startTroops: STARTS[settings.start].n, rules: rulesFromSettings() });
+    sel = null; R = null; odds.clear(); hover = null; busy = false; anims = []; logItems = []; animCursor = 0; $("log").innerHTML = "";
+    mode = "all"; hudKey = "";
+    $("setup").hidden = true; closeModal(); stopHero();
+    resize();
+    centerOn(G.tiles[G.nations[0].capital], defaultZoom());
+    if (opts && opts.loaded) { addLog(-1, "War resumed on turn " + G.turn + "."); G.events = []; }
+    else addLog(-1, "Turn 1. " + G.nations.length + " realms go to war.");
+    hud(true);
+    if (H.isHuman(G, G.current)) beginHumanTurn(true); else runAI();
+  }
+  function beginHumanTurn(first) {
+    busy = false; lastProg = performance.now(); banner(null);
+    if (G.over) return;
+    toast(first ? "Your move. You have <em>" + G.orders + " orders</em> this turn." : "Turn " + G.turn + ". <em>" + G.orders + " orders</em> ready.");
+    if (!first) SFX.turn();
+    save();
+    hud(true);
+    showOffers();
+  }
+  // rivals that want peace ask at the start of your turn
+  function showOffers() {
+    if (!G || !G.offers || !G.offers.length || !$("modal").hidden) return;
+    const o = G.offers[0], n = G.nations[o.from];
+    if (!n || !n.alive || H.atPeace(G, 0, o.from)) { G.offers.shift(); showOffers(); return; }
+    openModal('<h2>Envoy from <span style="color:' + COLORS[o.from] + '">' + n.name + '</span></h2><p>' + n.name + ' offers a peace treaty for ' + H.PEACE_TURNS + ' turns. Neither side may attack or enter the other\'s land while it lasts. You can only sign one treaty with each realm.</p>' +
+      '<div class="btns"><button class="primary" type="button" id="oYes">Sign peace</button><button type="button" id="oNo">Refuse</button></div>');
+    $("oYes").onclick = () => { H.answerOffer(G, o.from, true); consumeEvents(performance.now(), "human"); closeModal(); save(); hud(true); showOffers(); };
+    $("oNo").onclick = () => { H.answerOffer(G, o.from, false); addLog(0, "<b>You</b> refused peace with " + n.name + "."); closeModal(); save(); hud(true); showOffers(); };
+  }
+  function endTurn() {
+    if (!G || busy || G.over || !H.isHuman(G, G.current)) return;
+    deselect();
+    H.endTurn(G);
+    consumeEvents(performance.now());
+    runAI();
+  }
+  function runAI() {
+    clearTimeout(aiTimer); lastProg = performance.now();
+    if (!G) return;
+    if (G.over) { busy = false; banner(null); hud(true); return; }
+    if (H.isHuman(G, G.current)) { addLog(-1, "Turn " + G.turn + "."); beginHumanTurn(false); return; }
+    busy = true; banner(G.current); hud();
+    const sp = SPEEDS[settings.speed];
+    const now = performance.now();
+    let res, t0 = now;
+    if (sp.d === 0) {
+      // instant: run steps for up to ~14 ms per frame
+      do { res = H.aiStep(G); consumeEvents(now, true); } while (res === "acted" && performance.now() - t0 < 14);
+      aiTimer = setTimeout(runAI, res === "done" ? 30 : 0);
+      return;
+    }
+    const n = G.current;
+    res = H.aiStep(G);
+    const end = consumeEvents(now);
+    if (res === "over") { busy = false; banner(null); hud(true); return; }
+    const wait = res === "done" ? sp.d * 0.8 : Math.max(sp.d, end - now + 40);
+    if (res === "done" && G.nations[n]) hud();
+    aiTimer = setTimeout(runAI, wait);
+  }
+  function save() {
+    if (!G || G.over) { try { localStorage.removeItem(KEY_SAVE); } catch (e) {} return; }
+    if (!settings.autosave) return;
+    try { localStorage.setItem(KEY_SAVE, H.serialize(G)); } catch (e) {}
+  }
+  let DL = null;
+  try { if (window.claude && claude.use) claude.use("downloads").then(d => { DL = d; }, () => {}); } catch (e) {}
+  function saveToFile() {
+    if (!G) return;
+    const data = H.serialize(G);
+    const blob = new Blob([data], { type: "application/json" });
+    const d = new Date(), pad = x => String(x).padStart(2, "0");
+    const name = "cinder-crowns-turn" + G.turn + "-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".json";
+    if (DL) {
+      DL.save({ filename: name, data }).then(() => toast("Saved <em>" + name + "</em>. Use Load save file to continue later.", 4200),
+        e => { if (e && e.code === "declined") return; toast("Couldn't save a file here. Your war is still autosaved in this browser.", 4200); });
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("Saved <em>" + name + "</em>. Use Load save file to continue later.", 4200);
+  }
+  const KEY_RESUME = "cinder-crowns-resume";
+  function forceSave() { if (!G || G.over) return false; try { localStorage.setItem(KEY_SAVE, H.serialize(G)); return true; } catch (e) { return false; } }
+  function saveAndRefresh() {
+    if (G && !G.over) {
+      if (!forceSave()) { toast("Couldn't save in this browser. Use <em>Save to file</em> first.", 4500); return; }
+      try { localStorage.setItem(KEY_RESUME, "1"); } catch (e) {}
+    }
+    location.reload();
+  }
+  let lastProg = performance.now();
+  const rec = $("recover");
+  function showRecover(msg) { $("recoverMsg").textContent = msg; rec.hidden = false; }
+  $("recSave").onclick = saveAndRefresh; $("recX").onclick = () => { rec.hidden = true; lastProg = performance.now(); };
+  window.addEventListener("error", e => { if (e.target && e.target !== window) return; if (/ResizeObserver/i.test(e.message || "")) return; if (G) showRecover("Something went wrong."); });
+  window.addEventListener("unhandledrejection", () => { if (G) showRecover("Something went wrong."); });
+  setInterval(() => { if (G && busy && !G.over && rec.hidden && !document.hidden && performance.now() - lastProg > 20000) showRecover("The rivals' turn seems stuck."); }, 3000);
+  const bgSave = () => { if (G && !G.over && settings.autosave) forceSave(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) bgSave(); else lastProg = performance.now(); });
+  window.addEventListener("pagehide", bgSave);
+  function loadFromText(text) {
+    let g = null;
+    try { g = H.deserialize(text); } catch (e) { g = null; }
+    if (!g) { toast("That file is not a Cinder Crowns save."); return false; }
+    startGame({ loaded: g });
+    toast("Save loaded. Turn <em>" + g.turn + "</em>.");
+    return true;
+  }
+  function pickSaveFile() { $("loadFile").value = ""; $("loadFile").click(); }
+  $("loadFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { closeModal(); loadFromText(String(rd.result)); };
+    rd.readAsText(f);
+  });
+
+  /* ---------- player orders ---------- */
+  function deselect() { sel = null; R = null; RL = []; odds.clear(); dirty = true; hud(); }
+  function select(t) {
+    sel = t; R = H.reach(G, t); RL = H.relayTargets(G, t); odds.clear();
+    const send = H.sendCount(t.army, mode);
+    for (const [i, tg] of R.targets) odds.set(i, H.battleOdds(G, t.army, send, G.tiles[i].army, G.tiles[i], tg.amph).p);
+    SFX.select(); dirty = true; hud();
+    if (!R.ends.size && !R.targets.size && !RL.length) toast("That army is boxed in.");
+    else if (RL.length && !select.tipped) { select.tipped = true; toast("Purple cities: <em>rail transfer</em> for " + H.relayCost(G) + " orders."); }
+  }
+  function act(t) {
+    const target = R.targets.has(t.i);
+    const res = target ? H.attack(G, sel, t.i, mode) : H.moveArmy(G, sel, t.i, mode);
+    deselect();
+    if (!res.ok) { SFX.deny(); return; }
+    consumeEvents(performance.now(), "human");
+    if (res.type === "attack") toast(res.win ? "Victory! <em>" + res.left + "</em> troops hold the hex." : "Repelled. The defenders are down to <em>" + res.left + "</em>.");
+    if (!G.over && G.orders <= 0) setTimeout(() => toast("No orders left. <em>End your turn</em> when ready."), 900);
+    save(); hud(true);
+  }
+  function actRelay(t) {
+    const res = H.relayArmy(G, sel, t.i, mode);
+    deselect();
+    if (!res.ok) { SFX.deny(); return; }
+    consumeEvents(performance.now(), "human");
+    toast("Reinforcements arrive in <em>" + (t.name || "the city") + "</em> (" + res.send + " troops, " + res.cost + " orders).");
+    if (!G.over && G.orders <= 0) setTimeout(() => toast("No orders left. <em>End your turn</em> when ready."), 1200);
+    save(); hud(true);
+  }
+  function tap(sx, sy) {
+    const t = tileAt(sx, sy);
+    if (!G || G.over || busy || !H.isHuman(G, G.current)) { hover = t; dirty = true; updateInfo(); return; }
+    if (sel && t && (R.targets.has(t.i) || R.ends.has(t.i))) { act(t); return; }
+    if (sel && t && RL.includes(t.i)) { actRelay(t); return; }
+    if (t && t === sel) { deselect(); return; }
+    if (t && t.army && t.army.o === 0) {
+      if (t.army.mv) { toast("That army has already acted this turn."); hover = t; deselect(); return; }
+      if (G.orders <= 0) { toast("No orders left. <em>End your turn.</em>"); return; }
+      select(t); return;
+    }
+    hover = t; deselect();
+  }
+  function nextArmy() {
+    if (!G || busy || !H.isHuman(G, G.current)) return;
+    const mine = G.tiles.filter(t => t.army && t.army.o === 0 && !t.army.mv);
+    if (!mine.length) { toast("Every army has acted. <em>End your turn.</em>"); return; }
+    const k = sel ? (mine.indexOf(sel) + 1) % mine.length : 0;
+    const t = mine[k];
+    centerOn(t); if (G.orders > 0) select(t);
+  }
+  function setMode(m) { mode = m; if (sel) select(sel); hud(true); renderSizePop(); }
+  const SIZES_UI = [["all", "All"], ["half", "Half"], ["third", "\u2153"], ["quarter", "\u00bc"], ["leave1", "All but 1"]];
+  function SIZE_LABEL(m, a) {
+    if (typeof m === "number") return String(a ? H.sendCount(a, m) : m);
+    const f = SIZES_UI.find(x => x[0] === m); const l = f ? f[1] : "All";
+    return a && m !== "all" ? l + " \u00b7 " + H.sendCount(a, m) : l;
+  }
+  const sizePop = $("sizePop");
+  function renderSizePop() {
+    if (sizePop.hidden) return;
+    const a = sel && sel.army && sel.army.o === 0 ? sel.army : null;
+    const cur = a ? H.sendCount(a, mode) : 0;
+    sizePop.innerHTML = '<h4>Send <span>' + (a ? cur + " of " + a.n : "") + '</span></h4><div class="chips">' +
+      SIZES_UI.map(([k, l]) => '<button type="button" data-m="' + k + '" aria-pressed="' + (mode === k) + '">' + l + '</button>').join("") + '</div>' +
+      (a && a.n > 1 ? '<div class="ex"><input type="range" id="sizeRange" min="1" max="' + a.n + '" step="1" value="' + cur + '" aria-label="Exact troops"><output id="sizeOut">' + cur + '</output></div>' : '<p class="none">' + (a ? "This army has 1 troop." : "Select an army to pick an exact number.") + '</p>');
+    sizePop.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { setMode(b.dataset.m); closeSizePop(); });
+    const rg = sizePop.querySelector("#sizeRange");
+    if (rg) rg.oninput = () => { sizePop.querySelector("#sizeOut").textContent = rg.value; mode = +rg.value; if (sel) select(sel); hud(true); sizePop.querySelector("h4 span").textContent = rg.value + " of " + a.n; sizePop.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", "false")); };
+  }
+  function placeSizePop() {
+    const b = $("btnSize").getBoundingClientRect(), w = sizePop.offsetWidth * (+getComputedStyle(sizePop).zoom || 1) || 250, h = sizePop.offsetHeight * (+getComputedStyle(sizePop).zoom || 1);
+    const vw = innerWidth, vh = innerHeight;
+    let x = Math.min(Math.max(8, b.left + b.width / 2 - w / 2), vw - w - 8);
+    let y = b.top - h - 8; if (y < 8) y = Math.min(vh - h - 8, b.bottom + 8);
+    const z = +getComputedStyle(sizePop).zoom || 1;
+    sizePop.style.left = x / z + "px"; sizePop.style.top = y / z + "px";
+  }
+  function openSizePop() { sizePop.hidden = false; renderSizePop(); placeSizePop(); $("btnSize").setAttribute("aria-expanded", "true"); }
+  function closeSizePop() { sizePop.hidden = true; $("btnSize").setAttribute("aria-expanded", "false"); }
+  $("btnSize").onclick = e => { e.stopPropagation(); sizePop.hidden ? openSizePop() : closeSizePop(); };
+  document.addEventListener("pointerdown", e => { if (!sizePop.hidden && !sizePop.contains(e.target) && !$("btnSize").contains(e.target)) closeSizePop(); }, true);
+  window.addEventListener("resize", () => { if (!sizePop.hidden) placeSizePop(); });
+
+  /* ---------- input ---------- */
+  const ptrs = new Map(); let drag = null, pinch = null;
+  function local(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  cv.addEventListener("pointerdown", e => {
+    audio();
+    cv.setPointerCapture(e.pointerId);
+    const p = local(e); ptrs.set(e.pointerId, p);
+    if (ptrs.size === 1) drag = { x0: p.x, y0: p.y, cx: cam.x, cy: cam.y, moved: false };
+    else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: cam.z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, wx: ((a.x + b.x) / 2 - cam.x) / cam.z, wy: ((a.y + b.y) / 2 - cam.y) / cam.z };
+      if (drag) drag.moved = true;
+    }
+  });
+  cv.addEventListener("pointermove", e => {
+    const p = local(e);
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
+    if (pinch && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      cam.z = pinch.z0 * d / pinch.d0; clampCam();
+      cam.x = mx - pinch.wx * cam.z; cam.y = my - pinch.wy * cam.z; clampCam();
+      return;
+    }
+    if (drag && ptrs.size === 1) {
+      const dx = p.x - drag.x0, dy = p.y - drag.y0;
+      if (!drag.moved && Math.hypot(dx, dy) > (e.pointerType === "mouse" ? 4 : 9)) { drag.moved = true; cv.classList.add("dragging"); }
+      if (drag.moved) { cam.x = drag.cx + dx; cam.y = drag.cy + dy; clampCam(); }
+      return;
+    }
+    if (e.pointerType === "mouse" && G) {
+      const t = tileAt(p.x, p.y);
+      if (t !== hover) { hover = t; dirty = true; updateInfo(); }
+    }
+  });
+  function endPtr(e) {
+    const p = ptrs.get(e.pointerId);
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (drag && ptrs.size === 0) {
+      if (!drag.moved && p && e.type === "pointerup") tap(p.x, p.y);
+      drag = null; cv.classList.remove("dragging");
+    } else if (ptrs.size === 1) {
+      const q = [...ptrs.values()][0]; drag = { x0: q.x, y0: q.y, cx: cam.x, cy: cam.y, moved: true };
+    }
+  }
+  cv.addEventListener("pointerup", endPtr);
+  cv.addEventListener("pointercancel", endPtr);
+  cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !ptrs.size) { hover = null; dirty = true; updateInfo(); } });
+  cv.addEventListener("wheel", e => { e.preventDefault(); const p = local(e); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), p.x, p.y); }, { passive: false });
+  cv.addEventListener("contextmenu", e => { e.preventDefault(); deselect(); });
+  // minimap: tap or drag to move the camera
+  function miniJump(e) {
+    if (!G) return;
+    const r = mini.getBoundingClientRect(), ws = worldSize(G);
+    const wx = (e.clientX - r.left) / r.width * ws.w - SQ3 / 2, wy = (e.clientY - r.top) / r.height * ws.h - 1;
+    cam.x = cw / 2 - wx * cam.z; cam.y = ch / 2 - wy * cam.z; clampCam();
+  }
+  let miniDrag = false;
+  mini.addEventListener("pointerdown", e => { miniDrag = true; mini.setPointerCapture(e.pointerId); miniJump(e); });
+  mini.addEventListener("pointermove", e => { if (miniDrag) miniJump(e); });
+  mini.addEventListener("pointerup", () => { miniDrag = false; });
+  mini.addEventListener("pointercancel", () => { miniDrag = false; });
+
+  $("zIn").onclick = () => zoomAt(1.3, cw / 2, ch / 2);
+  $("zOut").onclick = () => zoomAt(1 / 1.3, cw / 2, ch / 2);
+  $("zFit").onclick = () => G && fitAll();
+  $("zHome").onclick = () => { if (!G) return; const n = G.nations[0]; const t = G.tiles.find(u => u.city === 2 && u.owner === 0) || G.tiles[n.capital]; centerOn(t, Math.max(cam.z, defaultZoom())); };
+  $("btnEnd").onclick = endTurn;
+  $("btnNext").onclick = nextArmy;
+  window.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!$("modal").hidden) { if (e.key === "Escape") closeModal(); return; }
+    if (!G || !$("setup").hidden) return;
+    if (e.key === "Escape") deselect();
+    else if (e.key === "Enter" && document.activeElement.tagName !== "BUTTON") endTurn();
+    else if (e.key === " " && document.activeElement.tagName !== "BUTTON") { e.preventDefault(); nextArmy(); }
+    else if (e.key === "+" || e.key === "=") zoomAt(1.25, cw / 2, ch / 2);
+    else if (e.key === "-") zoomAt(0.8, cw / 2, ch / 2);
+    else if (e.key === "h" || e.key === "H") $("zHome").onclick();
+    else if (e.key === "f" || e.key === "F") fitAll();
+    else if (e.key === "1") setMode("all");
+    else if (e.key === "2") setMode("half");
+    else if (e.key === "3") setMode("third");
+    else if (e.key === "4") setMode("quarter");
+    else if (e.key.startsWith("Arrow")) { const d = 60; if (e.key === "ArrowLeft") cam.x += d; if (e.key === "ArrowRight") cam.x -= d; if (e.key === "ArrowUp") cam.y += d; if (e.key === "ArrowDown") cam.y -= d; clampCam(); }
+  });
+
+  /* ---------- modals ---------- */
+  function openModal(html) { $("modalCard").innerHTML = html; $("modal").hidden = false; }
+  function closeModal() { $("modal").hidden = true; }
+  $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
+  function helpHtml() {
+    const r = G ? G.rules : rulesFromSettings();
+    const ord = r.orders === "fixed" ? "5 every turn, like the original Hex Empire" : "5, plus one for every two cities you hold";
+    return '<h2>How to <span>play</span></h2>' +
+    '<p>Take every rival <b>capital</b> (castle) to win. When a capital falls, that whole realm, its land and cities pass to the conqueror and its armies scatter.</p>' +
+    '<h3>Orders</h3><ul><li>Each turn you get a limited number of <b>orders</b> (dots at the top): ' + ord + '.</li><li>Each army can act once per turn. Tap an army, then a highlighted hex to march, or a red hex to attack. The % is your chance to win.</li><li><b>Half</b> splits the army and sends half. Moving onto your own army merges them (max 99).</li></ul>' +
+    '<h3>Land and sea</h3><ul><li>This war: armies move <b>' + r.landMP + ' hex' + (r.landMP > 1 ? "es" : "") + '</b> on land and <b>' + r.seaMP + '</b> at sea per order (change it under Rules when starting a war).' + (r.landMP > 1 ? ' Forest and hills cost 2.' : '') + ' Mountains are impassable.</li><li>Entering an enemy city, or a hex next to an enemy army, ends the march.</li><li><b>Ports</b> (anchor) let armies set sail on the sea or a lake, then land on any shore. Landing on an enemy is an amphibious assault at -25%.</li><li>An army leaving a port cannot attack or land in an <b>enemy port</b> in the same order: sail out to sea first, then strike from the water on a later order.</li></ul>' +
+    '<h3>Diplomacy</h3><ul>' + (r.peace ? '<li><b>Offer peace</b> from a rival\'s card. They accept if the war is going badly for them or they are busy elsewhere. A treaty lasts ' + H.PEACE_TURNS + ' turns; neither side can attack or enter the other\'s land. One treaty per rival. Breaking it costs morale and trust.</li>' : '<li>Peace treaties are off in this war.</li>') +
+    (r.speech ? '<li><b>Rally</b>: once per war, a speech gives every army +22 morale and lifts your realm.</li>' : '') +
+    '<li>Each rival picks a main enemy (shown on its card). Rivals avoid all ganging up on one realm unless it is running away with the game.</li></ul>' +
+    '<h3>Cities and supply</h3><ul><li>Cities recruit every turn: towns 2, capitals 3 plus 1 per 15 land you hold.</li>' + (r.supply === 'unlimited' ? '<li>Army size is unlimited: cities keep recruiting every turn (a single stack still tops out at 99).</li>' : '<li>Your realm can feed 20 troops plus 16 per city. At the limit, recruiting stops.</li>') + (r.relay ? '<li><b>Rail transfer</b>: select an army standing in one of your cities, then tap a purple city to send the chosen number of troops there for ' + r.relayCost + ' orders. The arriving army can\'t act again this turn.</li>' : '') + '<li>Cities defend at +20% (capitals +35%), hills +30%, forest +15%.</li></ul>' +
+    '<h3>Morale</h3><ul><li>Every army has morale (the bar under it, 0-99). It scales strength from -40% to +40%.</li><li>Winning raises it, especially against bigger forces. Losing nearby battles or cities, sailing (-3 per turn) and marching without supply lower it.</li><li>Armies recover inside your land, fastest in cities. Realm morale sets the spirit of new recruits.</li></ul>' +
+    '<h3>Saving</h3><p>Autosave keeps your war in this browser on this device (after every move, and when you leave the page); clearing browser data erases it. <b>Menu \u2192 Save to file</b> downloads a .json file you can load later with <b>Load save file</b>, on any device. If anything freezes, <b>Menu \u2192 Save &amp; refresh</b> reloads the game and resumes your war.</p>' +
+    '<h3>Controls</h3><p>Drag to pan, pinch or scroll to zoom, tap the minimap to jump. Keys: Enter end turn, Space next army, 1-4 troops to send (all, half, third, quarter), F whole map, H capital, Esc cancel.</p>' +
+    '<div class="btns"><button class="primary" type="button" id="mClose">Got it</button></div>';
+  }
+  function showHelp() { openModal(helpHtml()); $("mClose").onclick = closeModal; }
+  $("btnHelp").onclick = showHelp; $("helpBtn2").onclick = showHelp;
+  const lblStyle = 'font:800 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)';
+  function sameMap() { const seed = G.seed; return H.create({ seed, size: G.size, land: G.landPick, rivals: G.nations.length - 1, difficulty: G.difficulty, startTroops: STARTS[settings.start].n, rules: G.rules }); }
+  $("btnMenu").onclick = () => {
+    const r = G ? G.rules : null;
+    openModal('<h2>Cinder <span>Crowns</span></h2><p>' + (G ? "Turn " + G.turn + " \u00b7 " + H.SIZES[G.size].name + " " + H.LANDS[G.land].name + " \u00b7 " + H.LEVELS[G.difficulty].name + " rivals \u00b7 move " + r.landMP + " land / " + r.seaMP + " sea" : "") + '</p>' +
+      '<div class="btns"><button class="primary" type="button" id="mSave">Save to file</button><button type="button" id="mLoad">Load save file</button></div>' +
+      '<div class="btns" style="margin-top:8px"><button type="button" id="mRefresh" title="Saves your war, reloads the page and resumes right where you were">Save &amp; refresh</button></div>' +
+      '<div class="rows" style="margin-top:14px"><div class="row"><div class="txt"><b>Autosave</b><small>Saves in this browser on this device after every move and when you leave the page. Use Save to file to keep a copy or move to another device.</small></div><div class="ctl" id="mAuto"></div></div></div>' +
+      '<div class="field" style="margin-top:12px"><span class="lbl" style="' + lblStyle + '">Rival speed</span><div class="seg wide" id="mSpeed"></div></div>' +
+      '<div class="btns"><button type="button" id="mResume">Resume</button><button type="button" id="mRestart">Restart map</button><button type="button" id="mNew">New war</button></div>');
+    segFill($("mSpeed"), SPEEDS.map(s => s.name), settings.speed, v => { settings.speed = v; saveSettings(); });
+    toggleFill($("mAuto"), settings.autosave, v => { settings.autosave = v; saveSettings(); if (v) save(); });
+    $("mSave").onclick = () => { saveToFile(); };
+    $("mLoad").onclick = pickSaveFile;
+    $("mRefresh").onclick = saveAndRefresh;
+    $("mResume").onclick = closeModal;
+    $("mRestart").onclick = () => { if (!G) return; clearTimeout(aiTimer); const g = sameMap(); startGame({ loaded: g }); };
+    $("mNew").onclick = () => { closeModal(); showSetup(); };
+  };
+  $("realms").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || !G || busy || !H.isHuman(G, G.current)) return;
+    if (b.dataset.peace != null) {
+      const res = H.proposePeace(G, 0, +b.dataset.peace);
+      consumeEvents(performance.now(), "human"); save(); hud(true);
+      if (res.ok && res.accepted) SFX.capture();
+    } else if (b.dataset.war != null) {
+      const v = +b.dataset.war;
+      openModal('<h2>Break the <span>treaty</span>?</h2><p>Declaring war on ' + G.nations[v].name + ' early costs 12 realm morale and every rival will trust you less.</p><div class="btns"><button class="primary" type="button" id="wYes">Declare war</button><button type="button" id="wNo">Keep the peace</button></div>');
+      $("wYes").onclick = () => { H.declareWar(G, 0, v); consumeEvents(performance.now(), "human"); closeModal(); save(); hud(true); SFX.fall(); };
+      $("wNo").onclick = closeModal;
+    }
+  });
+  $("btnSpeech").onclick = () => {
+    if (!G || busy || !H.isHuman(G, G.current)) return;
+    if (H.giveSpeech(G, 0)) { consumeEvents(performance.now(), "human"); save(); hud(true); }
+  };
+  function showEnd(e) {
+    if (!G) return;
+    const won = G.winner === 0 && !G.spectate, me = G.nations[0], st = H.stats(G, 0);
+    const lost = !won && !G.spectate;
+    const others = G.nations.filter(n => n.alive && n.id !== 0).length;
+    let title, text;
+    if (won) { title = "Crowned"; text = "Every rival has fallen. You rule the map after " + G.turn + " turns."; }
+    else if (e.capped) { title = "Stalemate"; text = (G.winner != null ? nameOf(G.winner) + " holds the most." : "") + " The war ends after " + G.turn + " turns."; }
+    else if (G.spectate) { title = G.winner != null ? G.nations[G.winner].name + " wins" : "War over"; text = "The last realm standing after " + G.turn + " turns."; }
+    else { title = "Your realm falls"; text = (me.killedBy >= 0 ? G.nations[me.killedBy].name + " took your capital. " : "") + "You held out for " + G.turn + " turns."; }
+    openModal('<h2>' + title + '</h2><p>' + text + '</p>' +
+      '<div class="endstats"><div><b>' + (me.bw || 0) + '</b><small>battles won</small></div><div><b>' + (me.ct || 0) + '</b><small>cities taken</small></div><div><b>' + (won ? st.cities : me.bl || 0) + '</b><small>' + (won ? "cities held" : "battles lost") + '</small></div></div>' +
+      '<div class="btns"><button class="primary" type="button" id="eAgain">New war</button><button type="button" id="eSame">Same map again</button>' + (lost && others >= 2 ? '<button type="button" id="eWatch">Watch the rest</button>' : "") + '</div>');
+    try { localStorage.removeItem(KEY_SAVE); } catch (er) {}
+    $("eAgain").onclick = () => { closeModal(); showSetup(); };
+    $("eSame").onclick = () => { startGame({ loaded: sameMap() }); };
+    if ($("eWatch")) $("eWatch").onclick = () => { closeModal(); G.spectate = true; G.over = false; G.winner = null; runAI(); };
+  }
+
+  /* ---------- setup screen ---------- */
+  function toggleFill(el, on, cb) {
+    el.innerHTML = '<button type="button" class="tog" role="switch" aria-checked="' + !!on + '"><i></i></button>';
+    const b = el.firstChild;
+    b.onclick = () => { const v = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", String(v)); cb(v); };
+  }
+  function segFill(el, names, cur, on) {
+    el.innerHTML = names.map((n, i) => '<button type="button" data-v="' + i + '" aria-pressed="' + (i === cur) + '">' + n + "</button>").join("");
+    el.onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const v = +b.dataset.v;
+      el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.v === v)));
+      on(v);
+    };
+  }
+  function syncHints() {
+    $("hSize").textContent = SIZE_HINTS[settings.size];
+    $("hLand").textContent = H.LANDS[settings.land].hint;
+    $("hDiff").textContent = H.LEVELS[settings.difficulty].hint;
+    const P = H.MOVE_PRESETS[settings.move];
+    $("hMove").textContent = P ? P.hint : "Your own rules: " + settings.landMP + " on land, " + settings.seaMP + " at sea, " + (settings.orders === "fixed" ? "5 orders a turn." : "orders grow with cities.");
+    $("customMove").hidden = !!P;
+    $("oLandMP").textContent = settings.landMP; $("oSeaMP").textContent = settings.seaMP;
+    $("cLand").value = settings.landMP; $("cSea").value = settings.seaMP;
+  }
+  let previewSeed = Math.floor(Math.random() * 1e9), previewG = null;
+  function newPreview(reroll) {
+    if (reroll) previewSeed = Math.floor(Math.random() * 1e9);
+    try { previewG = H.create({ seed: previewSeed, size: settings.size, land: settings.land, rivals: settings.rivals, difficulty: settings.difficulty, startTroops: STARTS[settings.start].n, rules: rulesFromSettings() }); } catch (e) { previewG = null; }
+    $("seedTxt").textContent = previewG ? H.LANDS[previewG.land].name + " \u00b7 " + previewG.W + "\u00d7" + previewG.H + " \u00b7 map #" + previewSeed : "";
+    drawPreview();
+  }
+  function drawPreview() {
+    if (!previewG) return;
+    const cvp = $("prevCv"), r = cvp.getBoundingClientRect(), pr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(10, r.width), h = Math.max(10, r.height);
+    cvp.width = Math.round(w * pr); cvp.height = Math.round(h * pr);
+    const ws = worldSize(previewG), z = Math.min(w / ws.w, h / ws.h) * 0.98;
+    render(cvp.getContext("2d"), pr, w, h, previewG, { z, x: (w - ws.w * z) / 2 + SQ3 / 2 * z, y: (h - ws.h * z) / 2 + z }, 0, null);
+  }
+  function buildSetup() {
+    const changed = () => { saveSettings(); syncHints(); newPreview(false); };
+    segFill($("oSize"), H.SIZES.map(s => s.name), settings.size, v => { settings.size = v; if (v === 0 && settings.rivals > 3) { settings.rivals = 3; buildSetup(); } changed(); });
+    segFill($("oLand"), H.LANDS.map(s => s.name), settings.land, v => { settings.land = v; changed(); startHero(); });
+    segFill($("oRivals"), ["1", "2", "3", "4", "5"], settings.rivals - 1, v => { settings.rivals = v + 1; changed(); });
+    segFill($("oDiff"), H.LEVELS.map(s => s.name), settings.difficulty, v => { settings.difficulty = v; saveSettings(); syncHints(); });
+    segFill($("oStart"), STARTS.map(s => s.name), settings.start, v => { settings.start = v; changed(); });
+    segFill($("oSpeed"), SPEEDS.map(s => s.name), settings.speed, v => { settings.speed = v; saveSettings(); });
+    segFill($("oMove"), H.MOVE_PRESETS.map(p => p.name).concat("Custom"), settings.move, v => {
+      settings.move = v;
+      if (v === H.MOVE_PRESETS.length && !settings.customTouched) { settings.landMP = 1; settings.seaMP = 3; }
+      saveSettings(); syncHints();
+    });
+    segFill($("cOrders"), ["Fixed 5", "Grow with cities"], settings.orders === "fixed" ? 0 : 1, v => { settings.orders = v ? "grow" : "fixed"; settings.customTouched = true; saveSettings(); syncHints(); });
+    $("cLand").oninput = function () { settings.landMP = +this.value; settings.customTouched = true; saveSettings(); syncHints(); };
+    $("cSea").oninput = function () { settings.seaMP = +this.value; settings.customTouched = true; saveSettings(); syncHints(); };
+    toggleFill($("oPeace"), settings.peace, v => { settings.peace = v; saveSettings(); });
+    toggleFill($("oSupply"), settings.supply === "unlimited", v => { settings.supply = v ? "unlimited" : "capped"; saveSettings(); });
+    const syncOrdN = () => { $("cOrdN").value = settings.ordersN | 0; $("oOrdN").textContent = settings.ordersN > 0 ? settings.ordersN : "Default"; };
+    syncOrdN();
+    $("cOrdN").oninput = function () { settings.ordersN = +this.value; saveSettings(); syncOrdN(); };
+    const syncRelay = () => { $("cRelay").value = settings.relayCost | 0; $("oRelayCost").textContent = settings.relayCost | 0; $("rRelayCost").hidden = !settings.relay; };
+    toggleFill($("oRelay"), settings.relay, v => { settings.relay = v; saveSettings(); syncRelay(); });
+    $("cRelay").oninput = function () { settings.relayCost = +this.value; saveSettings(); syncRelay(); };
+    syncRelay();
+    toggleFill($("oSpeech"), settings.speech, v => { settings.speech = v; saveSettings(); });
+    toggleFill($("oAuto"), settings.autosave, v => { settings.autosave = v; saveSettings(); });
+    syncHints();
+    let has = false; try { has = !!localStorage.getItem(KEY_SAVE); } catch (e) {}
+    $("contBtn").hidden = !has;
+    newPreview(false);
+  }
+  function showSetup() {
+    clearTimeout(aiTimer); G = null; busy = false; sel = null; R = null;
+    banner(null);
+    $("setup").hidden = false;
+    buildSetup();
+    startHero();
+  }
+  $("rerollBtn").onclick = () => newPreview(true);
+  $("startBtn").onclick = () => {
+    audio();
+    const g = H.create({ seed: previewSeed, size: settings.size, land: settings.land, rivals: settings.rivals, difficulty: settings.difficulty, startTroops: STARTS[settings.start].n, rules: rulesFromSettings() });
+    startGame({ fresh: g });
+    previewSeed = Math.floor(Math.random() * 1e9);
+  };
+  $("loadBtn").onclick = () => { audio(); pickSaveFile(); };
+  $("contBtn").onclick = () => {
+    audio();
+    try { const g = H.deserialize(localStorage.getItem(KEY_SAVE)); if (g) { startGame({ loaded: g }); return; } } catch (e) {}
+    toast("Could not load the saved war."); $("contBtn").hidden = true;
+  };
+  const SVG = p => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
+  const ICON_SOUND = SVG('<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>');
+  const ICON_MUTE = SVG('<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/>');
+  $("btnMenu").innerHTML = SVG('<path d="M4 6h16M4 12h16M4 18h16"/>');
+  $("zFit").innerHTML = SVG('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
+  $("zHome").innerHTML = SVG('<path d="M5 20h14M6 20V10h12v10M6 10V6h2v2h2V6h4v2h2V6h2v4M10 20v-4h4v4"/>');
+  function syncSoundBtn() { $("btnSound").innerHTML = settings.sound ? ICON_SOUND : ICON_MUTE; }
+  (function () {
+    const el = document.documentElement, b = $("btnFull");
+    const req = el.requestFullscreen || el.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!req || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
+    const IN = SVG('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), OUT = SVG('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>');
+    const on = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const sync = () => { b.innerHTML = on() ? OUT : IN; b.title = b.ariaLabel = on() ? "Exit full screen" : "Full screen"; setTimeout(resize, 150); };
+    b.hidden = false; sync();
+    b.onclick = () => {
+      try {
+        if (on()) { exit.call(document); try { screen.orientation.unlock(); } catch (e) {} }
+        else {
+          const p = req.call(el, { navigationUI: "hide" });
+          const lock = () => { try { screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} };
+          if (p && p.then) p.then(lock).catch(() => {}); else lock();
+        }
+      } catch (e) {}
+    };
+    document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
+  })();
+  $("btnSound").onclick = () => { settings.sound = !settings.sound; saveSettings(); syncSoundBtn(); if (settings.sound) SFX.select(); };
+
+  // attract mode: a small AI war plays behind the title
+  const heroCv = $("heroCv"), hctx = heroCv.getContext("2d");
+  let heroG = null, heroTimer = 0;
+  function startHero() {
+    stopHero();
+    try { heroG = H.create({ size: 0, land: settings.land, rivals: 3, difficulty: 2, spectate: true, startTroops: 14 }); } catch (e) { heroG = null; return; }
+    const tick = () => {
+      if (!heroG || $("setup").hidden) return;
+      for (let k = 0; k < 3; k++) { const r = H.aiStep(heroG); heroG.events.length = 0; if (r === "over") { startHero(); return; } }
+      drawHero();
+      heroTimer = setTimeout(tick, 220);
+    };
+    drawHero(); heroTimer = setTimeout(tick, 600);
+  }
+  function stopHero() { clearTimeout(heroTimer); heroG = null; }
+  function drawHero() {
+    if (!heroG) return;
+    const r = heroCv.getBoundingClientRect(), pr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(10, r.width), h = Math.max(10, r.height);
+    if (heroCv.width !== Math.round(w * pr)) { heroCv.width = Math.round(w * pr); heroCv.height = Math.round(h * pr); }
+    const ws = worldSize(heroG), z = Math.max(w / ws.w, h / ws.h) * 1.02;
+    render(hctx, pr, w, h, heroG, { z, x: (w - ws.w * z) / 2 + SQ3 / 2 * z, y: (h - ws.h * z) / 2 + z }, performance.now(), null);
+  }
+
+  /* ---------- main loop ---------- */
+  let lastPulse = 0;
+  function frame(now) {
+    if (G) {
+      anims = anims.filter(a => now - a.t0 < a.dur);
+      const animating = anims.length > 0;
+      const pulse = H.isHuman(G, G.current) && !busy && G.orders > 0 && now - lastPulse > 66;
+      if (dirty || animating || sel || pulse) {
+        if (pulse) lastPulse = now;
+        const hidden = new Set();
+        for (const a of anims) if (a.hide != null && now < a.t0 + (a.hideUntil ? a.dur * 0.35 : a.dur)) hidden.add(a.hide);
+        let path = null;
+        if (sel && hover && R && R.ends.has(hover.i)) path = H.pathTo(G, R, hover.i);
+        render(ctx, dpr, cw, ch, G, cam, now, { sel, R, RL, odds, hover, hidden, anims, path, humanTurn: H.isHuman(G, G.current) && !busy && !G.over });
+        drawMini();
+        dirty = animating;
+      }
+      hud();
+    }
+    requestAnimationFrame(frame);
+  }
+  function fitUI() {
+    const m = Math.min(innerWidth, innerHeight), u = Math.max(0.88, Math.min(1.3, 0.7 + m / 1300));
+    const us = Math.max(1, Math.min(2.1, 0.5 + m / 800));
+    $("app").style.setProperty("--ui", u.toFixed(3)); document.documentElement.style.setProperty("--ui", u.toFixed(3));
+    document.documentElement.style.setProperty("--uis", us.toFixed(3));
+    setTimeout(resize, 50);
+  }
+  fitUI(); window.addEventListener("resize", fitUI);
+  window.addEventListener("orientationchange", () => setTimeout(() => { fitUI(); resize(); }, 250));
+  window.addEventListener("resize", () => { if (!$("setup").hidden) { drawHero(); drawPreview(); } });
+  syncSoundBtn();
+  buildSetup();
+  startHero();
+  requestAnimationFrame(frame);
+  try {
+    if (localStorage.getItem(KEY_RESUME)) {
+      localStorage.removeItem(KEY_RESUME);
+      const txt = localStorage.getItem(KEY_SAVE), g = txt && H.deserialize(txt);
+      if (g) { startGame({ loaded: g }); toast("Resumed on turn <em>" + g.turn + "</em>."); }
+    }
+  } catch (e) {}
+  window.__cinder = {
+    get G() { return G; }, get sel() { return sel; }, get busy() { return busy; }, H, startGame, render,
+    screenOf(i) { const t = G.tiles[i], r = cv.getBoundingClientRect(); return { x: r.left + cam.x + t.x * cam.z, y: r.top + cam.y + t.y * cam.z }; },
+    center(i) { centerOn(G.tiles[i]); }
+  };
+})();
+
+</script>
+</body>
+</html>
