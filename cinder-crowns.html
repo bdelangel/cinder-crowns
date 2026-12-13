@@ -258,6 +258,24 @@ button.ghost { background: transparent; }
 .recover[hidden] { display: none; }
 .recover button { min-height: 34px; padding: 4px 12px; }
 .menuhint { margin: 6px 0 0; font-size: 12px; color: var(--ink-dim); }
+
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (min-width: 1000px) {
+  .setupcard { max-width: min(1280px, 96vw); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px 24px; align-items: start; }
+  .setupcard > .hero, .setupcard > .setupbtns { grid-column: 1 / -1; }
+  .opts { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1000px) { .setupcard > .hero { height: 140px; } }
+/* big landscape screens: wider side panel, 2-column realms, controls pinned so nothing needs scrolling */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 501px) {
+  .app { grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 520px); }
+  .side { display: flex; flex-direction: column; overflow-y: auto; }
+  .realms { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .realm { min-width: 0; overflow: hidden; font-size: 12px; }
+  .realm * { overflow-wrap: anywhere; min-width: 0; }
+  .controls { position: sticky; bottom: 0; background: var(--bg, #0b0d12); padding: 8px 0 2px; order: 2; z-index: 3; }
+  .log { order: 3; }
+}
 </style>
 </head>
 <body>
@@ -318,6 +336,7 @@ button.ghost { background: transparent; }
       <button type="button" class="big" id="loadBtn">Load save file</button>
       <input type="file" id="loadFile" accept=".json,.ccsave,application/json" hidden>
     </div>
+    <div class="col colL">
     <h3 class="sect">World</h3>
     <div class="opts">
       <div class="field span2"><span class="lbl">World type</span><div class="grid-choices" id="oLand"></div><p class="hint" id="hLand"></p></div>
@@ -331,6 +350,8 @@ button.ghost { background: transparent; }
         <p class="hint">Every map is generated. Press New map until you like it; the war starts on exactly this map.</p>
       </div>
     </div>
+    </div>
+    <div class="col colR">
     <h3 class="sect">Rules</h3>
     <div class="rows">
       <div class="row stack"><div class="txt"><b>Movement</b><small id="hMove"></small></div><div class="ctl"><div class="seg wide" id="oMove"></div>
@@ -353,6 +374,7 @@ button.ghost { background: transparent; }
     <div class="rows">
       <div class="row stack"><div class="txt"><b>Rival speed</b><small>How quickly rivals take their turns.</small></div><div class="ctl"><div class="seg wide" id="oSpeed"></div></div></div>
       <div class="row"><div class="txt"><b>Autosave</b><small>Saves in this browser on this device after every move.</small></div><div class="ctl" id="oAuto"></div></div>
+    </div>
     </div>
     <div class="setupbtns">
       <button type="button" class="primary big" id="startBtn">Start war</button>
