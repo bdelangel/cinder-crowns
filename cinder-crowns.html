@@ -342,6 +342,7 @@ button.ghost { background: transparent; }
       <div class="row stack"><div class="txt"><b>Rival skill</b><small id="hDiff"></small></div><div class="ctl"><div class="seg wide" id="oDiff"></div></div></div>
       <div class="row stack"><div class="txt"><b>Starting army</b><small>How many troops each capital begins with.</small></div><div class="ctl"><div class="seg wide" id="oStart"></div></div></div>
       <div class="row"><div class="txt"><b>Orders per turn</b><small>Moves you get each turn. Default follows Movement (5, or growing with your cities). Rivals use the same number.</small></div><div class="ctl range"><input type="range" id="cOrdN" min="0" max="30" step="1" aria-label="Orders per turn"><output id="oOrdN"></output></div></div>
+      <div class="row"><div class="txt"><b>Strike within movement</b><small>On: an army can only attack enemies within its movement range (1 hex on Classic, 2 on Overhaul). Off: it marches first and then strikes, reaching one hex farther.</small></div><div class="ctl" id="oStrike"></div></div>
       <div class="row"><div class="txt"><b>Unlimited army</b><small>Off: your realm feeds 20 troops plus 16 per city and recruiting stops at the limit.</small></div><div class="ctl" id="oSupply"></div></div>
       <div class="row"><div class="txt"><b>Peace treaties</b><small>Offer a rival a 12-turn truce. One treaty per rival.</small></div><div class="ctl" id="oPeace"></div></div>
       <div class="row"><div class="txt"><b>Rally speech</b><small>Once per war: +22 morale to every army.</small></div><div class="ctl" id="oSpeech"></div></div>
@@ -403,7 +404,7 @@ const HexCore = (function () {
     { name: "Classic", landMP: 1, seaMP: 2, orders: "fixed", hint: "Like Hex Empire: armies move 1 hex on land (2 at sea), 5 orders every turn." },
     { name: "Overhaul", landMP: 2, seaMP: 5, orders: "grow", hint: "March 2 on land, sail 5. Orders grow with your cities." }
   ];
-  const DEFAULT_RULES = { landMP: 1, seaMP: 2, orders: "fixed", peace: true, speech: true, supply: "capped", ordersN: 0, relay: false, relayCost: 2 };
+  const DEFAULT_RULES = { landMP: 1, seaMP: 2, orders: "fixed", peace: true, speech: true, supply: "capped", ordersN: 0, relay: false, relayCost: 2, strikeWithin: true };
   const SEA = 0, PLAIN = 1, FOREST = 2, HILL = 3, MOUNT = 4;
   const TER = [
     { name: "Sea", cost: 1, def: 1 },
@@ -699,7 +700,7 @@ const HexCore = (function () {
       maxTurns: opts.maxTurns || 400, events: [], _ai: null,
       treaty: [], treatyUsed: [], peaceAsk: [], offers: []
     };
-    g.rules.relay = !!g.rules.relay; g.rules.relayCost = clamp(g.rules.relayCost | 0, 1, 6);
+    g.rules.strikeWithin = g.rules.strikeWithin !== false; g.rules.relay = !!g.rules.relay; g.rules.relayCost = clamp(g.rules.relayCost | 0, 1, 6);
     g.rules.landMP = clamp(g.rules.landMP | 0, 1, 4); g.rules.seaMP = clamp(g.rules.seaMP | 0, 1, 8);
     for (let i = 0; i < nN; i++) { g.treaty.push(new Array(nN).fill(0)); g.treatyUsed.push(new Array(nN).fill(0)); g.peaceAsk.push(new Array(nN).fill(0)); }
     const start = opts.startTroops || 12;
@@ -969,6 +970,7 @@ const HexCore = (function () {
       if (!old || rankOf(nw) < rankOf(old)) targets.set(ti, nw);
     };
     const canStage = u => u === s || !u.army;
+    const SW = g.rules.strikeWithin !== false;   // strike within movement: an attack costs one point of the army's move
     if (s.t !== SEA) {
       const cost = new Map([[s.i, 0]]), prev = new Map();
       const h = new Heap(); h.push(0, s.i);
@@ -978,7 +980,7 @@ const HexCore = (function () {
         for (const vi of u.nb) {
           const v = T[vi];
           if (v.t === SEA || v.t === MOUNT || blocked(v)) continue;
-          if (hostile(v)) { if (canStage(u)) addTarget(vi, ui, false, cu); continue; }
+          if (hostile(v)) { if (canStage(u) && (!SW || cu + 1 <= LMP)) addTarget(vi, ui, false, cu); continue; }
           const nc = cu + TER[v.t].cost;
           if (nc > LMP && u !== s) continue;
           if (!cost.has(vi) || nc < cost.get(vi)) { cost.set(vi, nc); prev.set(vi, ui); h.push(nc, vi); }
@@ -996,14 +998,13 @@ const HexCore = (function () {
           const v = T[vi];
           if (blocked(v)) continue;
           if (v.t === SEA) {
-            if (hostile(v)) { if (canStage(u)) addTarget(vi, ui, false, cu); continue; }
+            if (hostile(v)) { if (canStage(u) && (!SW || cu + 1 <= SMP)) addTarget(vi, ui, false, cu); continue; }
             if (stopped || cu + 1 > SMP) continue;
             if (!cost.has(vi) || cu + 1 < cost.get(vi)) { cost.set(vi, cu + 1); prev.set(vi, ui); h.push(cu + 1, vi); }
           } else if (u.t === SEA && v.t !== MOUNT) {
-            // a fleet leaving a dock must put to sea first: no port-to-port strikes (or landings) in one order
-            const dockStrike = s.t !== SEA && v.port && v.city && v.owner !== n;
-            if (hostile(v)) { if (canStage(u) && !dockStrike) addTarget(vi, ui, true, cu); continue; }
-            if (dockStrike) continue;
+            // an army leaving a dock must put to sea first: it cannot attack or land on any land hex in the same order
+            if (s.t !== SEA) continue;
+            if (hostile(v)) { if (canStage(u) && (!SW || cu + 1 <= SMP)) addTarget(vi, ui, true, cu); continue; }
             if (!ends.has(vi) || ends.get(vi).sea) {
               const old = ends.get(vi);
               if (!old || cu + 1 < old.cost) ends.set(vi, { cost: cu + 1, prev: ui, sea: true, land: true });
@@ -1504,7 +1505,7 @@ const HexCore = (function () {
     for (const nat of d.nations) { if (!nat.grudge) nat.grudge = new Array(nN).fill(0); if (nat.focus == null) nat.focus = -1; if (nat.jit == null) nat.jit = 0.5; }
     return {
       seed: d.seed, size: d.size, land: d.land, landPick: d.landPick == null ? d.land : d.landPick, W: d.W, H: d.H, tiles, difficulty: d.difficulty, spectate: d.spectate, rng: Math.random,
-      rules: Object.assign({}, d.v === 3 ? { landMP: 2, seaMP: 5, orders: "grow", peace: false, speech: false } : DEFAULT_RULES, d.rules || {}),
+      rules: Object.assign({}, d.v === 3 ? { landMP: 2, seaMP: 5, orders: "grow", peace: false, speech: false } : DEFAULT_RULES, d.rules && d.rules.strikeWithin === undefined ? { strikeWithin: false } : {}, d.rules || {}),
       treaty: d.treaty || grid(), treatyUsed: d.treatyUsed || grid(), peaceAsk: d.peaceAsk || grid(), offers: d.offers || [], levels: d.levels || undefined,
       nations: d.nations, turn: d.turn, current: d.current, orders: d.orders, over: d.over, winner: d.winner, maxTurns: d.maxTurns, events: [], _ai: null
     };
@@ -1536,13 +1537,13 @@ const HexCore = (function () {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const CORN = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); CORN.push([Math.cos(a), Math.sin(a)]); }
 
-  let settings = { size: 1, land: 1, rivals: 3, difficulty: 1, start: 1, speed: 1, sound: true, move: 0, landMP: 1, seaMP: 2, orders: "fixed", peace: true, speech: true, supply: "capped", ordersN: 0, relay: false, relayCost: 2, autosave: true };
+  let settings = { size: 1, land: 1, rivals: 3, difficulty: 1, start: 1, speed: 1, sound: true, move: 0, landMP: 1, seaMP: 2, orders: "fixed", peace: true, speech: true, supply: "capped", ordersN: 0, relay: false, relayCost: 2, strike: true, autosave: true };
   try { const s = JSON.parse(localStorage.getItem(KEY_SET) || "null"); if (s) settings = Object.assign(settings, s); } catch (e) {}
   settings.land = clamp(settings.land | 0, 0, H.LANDS.length - 1);
   function rulesFromSettings() {
     const P = H.MOVE_PRESETS[settings.move];
     const base = P ? { landMP: P.landMP, seaMP: P.seaMP, orders: P.orders } : { landMP: settings.landMP, seaMP: settings.seaMP, orders: settings.orders };
-    return Object.assign(base, { peace: !!settings.peace, speech: !!settings.speech, supply: settings.supply === "unlimited" ? "unlimited" : "capped", ordersN: clamp(settings.ordersN | 0, 0, 30), relay: !!settings.relay, relayCost: clamp(settings.relayCost | 0, 1, 6) });
+    return Object.assign(base, { peace: !!settings.peace, speech: !!settings.speech, supply: settings.supply === "unlimited" ? "unlimited" : "capped", ordersN: clamp(settings.ordersN | 0, 0, 30), relay: !!settings.relay, relayCost: clamp(settings.relayCost | 0, 1, 6), strikeWithin: settings.strike !== false });
   }
   function saveSettings() { try { localStorage.setItem(KEY_SET, JSON.stringify(settings)); } catch (e) {} }
 
@@ -2435,7 +2436,7 @@ const HexCore = (function () {
     return '<h2>How to <span>play</span></h2>' +
     '<p>Take every rival <b>capital</b> (castle) to win. When a capital falls, that whole realm, its land and cities pass to the conqueror and its armies scatter.</p>' +
     '<h3>Orders</h3><ul><li>Each turn you get a limited number of <b>orders</b> (dots at the top): ' + ord + '.</li><li>Each army can act once per turn. Tap an army, then a highlighted hex to march, or a red hex to attack. The % is your chance to win.</li><li><b>Half</b> splits the army and sends half. Moving onto your own army merges them (max 99).</li></ul>' +
-    '<h3>Land and sea</h3><ul><li>This war: armies move <b>' + r.landMP + ' hex' + (r.landMP > 1 ? "es" : "") + '</b> on land and <b>' + r.seaMP + '</b> at sea per order (change it under Rules when starting a war).' + (r.landMP > 1 ? ' Forest and hills cost 2.' : '') + ' Mountains are impassable.</li><li>Entering an enemy city, or a hex next to an enemy army, ends the march.</li><li><b>Ports</b> (anchor) let armies set sail on the sea or a lake, then land on any shore. Landing on an enemy is an amphibious assault at -25%.</li><li>An army leaving a port cannot attack or land in an <b>enemy port</b> in the same order: sail out to sea first, then strike from the water on a later order.</li></ul>' +
+    '<h3>Land and sea</h3><ul><li>This war: armies move <b>' + r.landMP + ' hex' + (r.landMP > 1 ? "es" : "") + '</b> on land and <b>' + r.seaMP + '</b> at sea per order (change it under Rules when starting a war).' + (r.landMP > 1 ? ' Forest and hills cost 2.' : '') + ' Mountains are impassable.</li><li>Entering an enemy city, or a hex next to an enemy army, ends the march.</li>' + (r.strikeWithin !== false ? '<li><b>Strike within movement</b>: an attack costs one point of an army\'s move, so it can only hit enemies within its range (' + r.landMP + ' hex' + (r.landMP > 1 ? 'es' : '') + ' on land, ' + r.seaMP + ' at sea).</li>' : '<li>Armies march first and then strike, so they can hit enemies one hex beyond their move.</li>') + '<li><b>Ports</b> (anchor) let armies set sail on the sea or a lake, then land on any shore. Landing on an enemy is an amphibious assault at -25%.</li><li>An army in a port can sail out onto the sea (or attack an enemy fleet there), but it cannot land or attack any <b>land hex</b> by sea in the same order. Put to sea first, then land or strike from the water on a later order. On land, a port army moves like any other army.</li></ul>' +
     '<h3>Diplomacy</h3><ul>' + (r.peace ? '<li><b>Offer peace</b> from a rival\'s card. They accept if the war is going badly for them or they are busy elsewhere. A treaty lasts ' + H.PEACE_TURNS + ' turns; neither side can attack or enter the other\'s land. One treaty per rival. Breaking it costs morale and trust.</li>' : '<li>Peace treaties are off in this war.</li>') +
     (r.speech ? '<li><b>Rally</b>: once per war, a speech gives every army +22 morale and lifts your realm.</li>' : '') +
     '<li>Each rival picks a main enemy (shown on its card). Rivals avoid all ganging up on one realm unless it is running away with the game.</li></ul>' +
@@ -2558,6 +2559,7 @@ const HexCore = (function () {
     segFill($("cOrders"), ["Fixed 5", "Grow with cities"], settings.orders === "fixed" ? 0 : 1, v => { settings.orders = v ? "grow" : "fixed"; settings.customTouched = true; saveSettings(); syncHints(); });
     $("cLand").oninput = function () { settings.landMP = +this.value; settings.customTouched = true; saveSettings(); syncHints(); };
     $("cSea").oninput = function () { settings.seaMP = +this.value; settings.customTouched = true; saveSettings(); syncHints(); };
+    toggleFill($("oStrike"), settings.strike !== false, v => { settings.strike = v; saveSettings(); });
     toggleFill($("oPeace"), settings.peace, v => { settings.peace = v; saveSettings(); });
     toggleFill($("oSupply"), settings.supply === "unlimited", v => { settings.supply = v ? "unlimited" : "capped"; saveSettings(); });
     const syncOrdN = () => { $("cOrdN").value = settings.ordersN | 0; $("oOrdN").textContent = settings.ordersN > 0 ? settings.ordersN : "Default"; };
@@ -2670,7 +2672,7 @@ const HexCore = (function () {
   }
   function fitUI() {
     const m = Math.min(innerWidth, innerHeight), u = Math.max(0.88, Math.min(1.3, 0.7 + m / 1300));
-    const us = Math.max(1, Math.min(2.1, 0.5 + m / 800));
+    const us = Math.max(1, Math.min(1.6, 0.8 + m / 2200));
     $("app").style.setProperty("--ui", u.toFixed(3)); document.documentElement.style.setProperty("--ui", u.toFixed(3));
     document.documentElement.style.setProperty("--uis", us.toFixed(3));
     setTimeout(resize, 50);
